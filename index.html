@@ -546,6 +546,67 @@
       opacity: .8;
     }
 
+    /* Flagship Showcase 卡片（SoundLab 壓軸作品） */
+    .showcase-card {
+      position: relative;
+      overflow: hidden;
+      border-color: rgba(115, 245, 209, .38);
+      background:
+        radial-gradient(circle at 88% 15%, rgba(213, 140, 255, .20), transparent 44%),
+        radial-gradient(circle at 12% 90%, rgba(115, 245, 209, .16), transparent 42%),
+        linear-gradient(135deg, rgba(16, 36, 68, .82), rgba(10, 20, 46, .74));
+    }
+
+    .showcase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      margin-bottom: 14px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: #07111f;
+      background: linear-gradient(100deg, var(--accent), var(--accent-3));
+    }
+
+    .showcase-card h3 {
+      margin: 0 0 12px;
+      font-size: clamp(1.45rem, 3.2vw, 2rem);
+      line-height: 1.25;
+      background: linear-gradient(105deg, #fff, var(--accent), var(--accent-2), var(--accent-3));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .showcase-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 24px;
+    }
+
+    .showcase-tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(115, 245, 209, .32);
+      background: rgba(7, 17, 31, .52);
+      color: #dce9f5;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    .showcase-button {
+      background: linear-gradient(105deg, var(--accent), var(--accent-2), var(--accent-3));
+      box-shadow: 0 14px 44px rgba(125, 168, 255, .32);
+    }
+
+    .showcase-button:hover {
+      box-shadow: 0 20px 56px rgba(213, 140, 255, .42);
+    }
+
     @media (max-width: 760px) {
       .container {
         width: min(100% - 28px, 600px);
@@ -628,7 +689,8 @@
       <div class="nav-links">
         <a href="#home">首頁</a>
         <a href="#news">News</a>
-        <a href="#tools">Tools<span class="soon">Coming soon</span></a>
+        <a href="#tools">Tools</a>
+        <a href="#lab">SoundLab</a>
         <a href="#games">Games</a>
       </div>
     </div>
@@ -725,12 +787,15 @@
       </div>
     </section>
 
-    <!-- Tools：保留原有圖片格式轉換器，新增影音、圖檔與 PDF 壓縮工具 -->
+    <!-- Tools：保留原有圖片格式轉換器與壓縮工具，新增反推式出門倒數時間軸 -->
     <section id="tools">
       <div class="container">
         <div class="section-label">TOOLS</div>
         <h2>Tools</h2>
         <div class="about-card">
+          <h3 style="margin: 0 0 12px; font-size: 1.4rem;">
+            圖片格式轉換器
+          </h3>
           <p>
             將圖片轉換為 PNG、JPG 或 WebP 格式，並可預覽轉換結果與下載圖片。
           </p>
@@ -749,6 +814,43 @@
               開啟檔案壓縮工具 ↗
             </a>
           </div>
+
+          <div style="margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line);">
+            <h3 style="margin: 0 0 12px; font-size: 1.4rem;">
+              出門不遲到・反推時間軸
+            </h3>
+            <p>
+              輸入目標抵達時間，像積木一樣自由設計出門步驟，自動反推最晚準備與出門死線；執行中即時追蹤動態緩衝，提早完成會存進緩衝池，超時立即變色警告。
+            </p>
+            <a class="button" href="departure.html" style="margin-top: 22px;">
+              開啟反推時間軸 ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Showcase：壓軸學習成果代表作 -->
+    <section id="lab">
+      <div class="container">
+        <div class="section-label">FEATURED SHOWCASE</div>
+        <h2>代表作品</h2>
+        <div class="about-card showcase-card">
+          <span class="showcase-badge">✦ FLAGSHIP AUDIO × VISUAL LAB</span>
+          <h3>極光聲景 × 霓虹編曲視覺艙（SoundLab）</h3>
+          <p>
+            純瀏覽器零外部套件打造的互動音訊視覺實驗室：可拖曳 6 顆聲景光球進行耳機空間混音、開啟本機麥克風「環境自適應防干擾遮噪」、在鎖定和諧音階的 16 步霓虹編曲機自由編寫 Lo-Fi 或賽博節奏，並即時驅動 4 種 Canvas 視覺特效與本機音樂同步播放。
+          </p>
+          <div class="showcase-tags" aria-label="技術亮點">
+            <span class="showcase-tag">Web Audio API 即時合成</span>
+            <span class="showcase-tag">Canvas 2D 四重視覺化</span>
+            <span class="showcase-tag">空間光球立體聲混音</span>
+            <span class="showcase-tag">環境自適應遮噪</span>
+            <span class="showcase-tag">16 步霓虹編曲機</span>
+          </div>
+          <a class="button showcase-button" href="soundlab.html">
+            進入 SoundLab 視覺艙 ↗
+          </a>
         </div>
       </div>
     </section>
@@ -758,7 +860,7 @@
         <div class="section-label">GAMES</div>
         <h2>Games</h2>
         <div class="about-card">
-          <p>Coming soon</p>
+          <p>結合 HTML5 Canvas 彈幕射擊、雲端排行榜與 Firebase 即時連線對戰的網頁互動小遊戲。</p>
           <div class="game-buttons">
             <a class="button game-button" href="game.html">玩我的小遊戲</a>
             <a class="button game-button online-game-button" href="onlinetest.html">🎮 線上連線猜拳</a>
