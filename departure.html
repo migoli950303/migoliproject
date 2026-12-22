@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#081334">
+  <title>出門不遲到｜反推式動態倒數時間軸</title>
+  <meta name="description" content="輸入目標抵達時間，自由組裝你的出門前步驟積木，自動反推最晚起床與出門死線，執行中即時計算動態緩衝，超時自動變色警告。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="出門不遲到｜反推式動態倒數時間軸">
+  <meta property="og:description" content="自由設計出門前的每個步驟區塊，自動反推準備時間與出門死線，即時動態吃緩衝提醒。">
+  <meta property="og:image" content="https://migoli950303.github.io/migoliproject/og.jpg">
+  <meta property="og:url" content="https://migoli950303.github.io/migoliproject/departure.html">
+  <meta property="og:locale" content="zh_TW">
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYRSBB2XY6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VYRSBB2XY6');
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061136;
+      --panel: rgba(13, 30, 75, .82);
+      --panel-soft: rgba(7, 18, 52, .62);
+      --line: rgba(100, 145, 255, .24);
+      --blue: #2868ed;
+      --blue-soft: #6da3ff;
+      --cyan: #00e5bd;
+      --amber: #ffb84d;
+      --danger: #ff5c7c;
+      --purple: #c28cff;
+      --text: #f5f7ff;
+      --muted: #aebde4;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .26);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 5%, rgba(35, 92, 224, .28), transparent 42%),
+        radial-gradient(ellipse at 90% 25%, rgba(0, 229, 189, .14), transparent 36%),
+        radial-gradient(ellipse at 55% 95%, rgba(194, 140, 255, .12), transparent 36%),
+        var(--bg);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+
+    .page {
+      width: min(100% - 28px, 1040px);
+      margin: 0 auto;
+      padding: 28px 0 56px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: .03em;
+    }
+
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .clock-pill {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(8, 20, 56, .65);
+      color: var(--cyan);
+      font-size: .88rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .04em;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: .9rem;
+      transition: .2s;
+      white-space: nowrap;
+    }
+
+    .back:hover {
+      color: #fff;
+      border-color: var(--cyan);
+    }
+
+    .hero {
+      text-align: center;
+      margin: 18px 0 26px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      text-transform: uppercase;
+      font-size: .78rem;
+      letter-spacing: .2em;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5.5vw, 3.1rem);
+      margin: 10px 0 10px;
+      line-height: 1.15;
+      background: linear-gradient(110deg, #ffffff, var(--cyan), var(--blue-soft));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 660px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: .96rem;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: clamp(18px, 3.5vw, 28px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      margin-bottom: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      font-size: .85rem;
+      margin: 2px 0 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: .92rem;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .2s ease, opacity .2s ease, background .2s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+
+    .btn-primary {
+      color: #04142d;
+      background: linear-gradient(135deg, #00e5bd, #8af5df);
+      box-shadow: 0 10px 28px rgba(0, 229, 189, .2);
+    }
+
+    .btn-secondary {
+      color: var(--text);
+      background: rgba(26, 52, 117, .85);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--cyan); }
+
+    .btn-ghost {
+      color: var(--muted);
+      background: rgba(255, 255, 255, .04);
+      border-color: var(--line);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #fff;
+      border-color: rgba(115, 245, 209, .5);
+    }
+
+    .btn-danger {
+      color: #ffdbe3;
+      background: rgba(255, 92, 124, .16);
+      border-color: rgba(255, 92, 124, .45);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(255, 92, 124, .28);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: .82rem;
+      border-radius: 10px;
+    }
+
+    /* Live Mode Panel */
+    .live-panel {
+      display: none;
+      border-width: 2px;
+      border-color: var(--cyan);
+      background: linear-gradient(145deg, rgba(8, 30, 74, .95), rgba(6, 20, 56, .92));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .live-panel.active { display: block; }
+    .live-panel.state-safe { border-color: var(--cyan); box-shadow: 0 0 36px rgba(0, 229, 189, .18), var(--shadow); }
+    .live-panel.state-warn { border-color: var(--amber); box-shadow: 0 0 36px rgba(255, 184, 77, .24), var(--shadow); }
+    .live-panel.state-danger {
+      border-color: var(--danger);
+      box-shadow: 0 0 42px rgba(255, 92, 124, .32), var(--shadow);
+      animation: dangerPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes dangerPulse {
+      0%, 100% { box-shadow: 0 0 28px rgba(255, 92, 124, .25), var(--shadow); }
+      50% { box-shadow: 0 0 48px rgba(255, 92, 124, .5), var(--shadow); }
+    }
+
+    .live-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      background: rgba(0, 229, 189, .14);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 189, .4);
+    }
+
+    .live-panel.state-warn .live-badge {
+      background: rgba(255, 184, 77, .16);
+      color: var(--amber);
+      border-color: rgba(255, 184, 77, .45);
+    }
+
+    .live-panel.state-danger .live-badge {
+      background: rgba(255, 92, 124, .2);
+      color: #ff9cb0;
+      border-color: rgba(255, 92, 124, .55);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .35; transform: scale(.8); }
+    }
+
+    .live-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .live-main {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .live-step-box {
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(4, 13, 42, .62);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .live-step-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: .84rem;
+      margin-bottom: 8px;
+    }
+
+    .live-step-title {
+      font-size: clamp(1.35rem, 3.6vw, 1.9rem);
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-timer {
+      font-size: clamp(2.6rem, 8vw, 4.1rem);
+      font-weight: 850;
+      line-height: 1.05;
+      letter-spacing: -.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+      margin: 4px 0 10px;
+    }
+
+    .live-timer.overtime { color: var(--danger); }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--blue-soft));
+      transition: width .35s linear, background .3s ease;
+    }
+
+    .progress-fill.overtime {
+      background: linear-gradient(90deg, var(--amber), var(--danger));
+    }
+
+    .live-step-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 8px;
+    }
+
+    .live-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .live-metric {
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: rgba(4, 13, 42, .56);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .live-metric.full { grid-column: 1 / -1; }
+    .live-metric .m-label { font-size: .78rem; color: var(--muted); }
+    .live-metric .m-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+    }
+    .live-metric .m-sub { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+    .text-safe { color: var(--cyan); }
+    .text-warn { color: var(--amber); }
+    .text-danger { color: var(--danger); }
+
+    /* Target & Summary Grid */
+    .target-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: .84rem;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="time"],
+    input[type="number"],
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 13px;
+      color: var(--text);
+      background: #091944;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    input[type="time"] {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 10px 14px;
+    }
+
+    .day-toggle {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #091944;
+      height: 51px;
+    }
+
+    .day-toggle button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: .88rem;
+      transition: .18s;
+    }
+
+    .day-toggle button.active {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: .8rem;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .chip:hover {
+      color: #fff;
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .1);
+    }
+
+    /* Summary Cards */
+    .summary-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .stat-card.highlight {
+      border-color: rgba(0, 229, 189, .45);
+      background: linear-gradient(145deg, rgba(0, 229, 189, .12), rgba(7, 18, 52, .75));
+    }
+
+    .stat-label {
+      font-size: .78rem;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+
+    .stat-value {
+      font-size: clamp(1.55rem, 3.8vw, 2.05rem);
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin: 4px 0 3px;
+    }
+
+    .stat-note {
+      font-size: .79rem;
+      color: var(--muted);
+    }
+
+    /* Visual Timeline Bar */
+    .timeline-bar-wrap {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .timeline-bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: .83rem;
+      color: var(--muted);
+    }
+
+    .timeline-bar {
+      display: flex;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, .07);
+      gap: 2px;
+    }
+
+    .timeline-seg {
+      height: 100%;
+      min-width: 4px;
+      transition: width .25s ease;
+      position: relative;
+      cursor: default;
+    }
+
+    .seg-prep { background: linear-gradient(90deg, #00e5bd, #35f0d1); }
+    .seg-task { background: linear-gradient(90deg, #3b82f6, #7da8ff); }
+    .seg-commute { background: linear-gradient(90deg, #a855f7, #d58cff); }
+    .seg-buffer { background: linear-gradient(90deg, #f59e0b, #ffd073); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      margin-top: 10px;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .launch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .launch-hint {
+      font-size: .86rem;
+      color: var(--muted);
+    }
+
+    /* Templates Bar */
+    .templates-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tpl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      background: rgba(8, 22, 60, .7);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .tpl-pill:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .12);
+    }
+
+    .tpl-pill .tpl-del {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 92, 124, .2);
+      color: #ff9eb2;
+      font-size: .72rem;
+      margin-left: 2px;
+    }
+
+    .tpl-pill .tpl-del:hover { background: rgba(255, 92, 124, .45); color: #fff; }
+
+    /* Block List */
+    .blocks-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .block-card {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(6, 17, 50, .65);
+      border: 1px solid var(--line);
+      border-left-width: 4px;
+      transition: transform .15s ease, border-color .2s ease, opacity .2s ease, background .2s ease;
+    }
+
+    .block-card[data-cat="prep"] { border-left-color: var(--cyan); }
+    .block-card[data-cat="task"] { border-left-color: var(--blue-soft); }
+    .block-card[data-cat="commute"] { border-left-color: var(--purple); }
+    .block-card[data-cat="buffer"] { border-left-color: var(--amber); }
+
+    .block-card.disabled-block {
+      opacity: .45;
+      background: rgba(6, 17, 50, .35);
+    }
+
+    .block-card.is-live-current {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .1);
+      box-shadow: 0 0 0 1px rgba(0, 229, 189, .35);
+    }
+
+    .block-card.is-live-done {
+      opacity: .52;
+      border-color: rgba(115, 245, 209, .22);
+    }
+
+    .block-card.dragging { opacity: .35; }
+    .block-card.drag-over { border-top: 2px solid var(--cyan); }
+
+    .drag-handle {
+      color: #6d83b8;
+      cursor: grab;
+      user-select: none;
+      font-size: 1.05rem;
+      padding: 4px 2px;
+      line-height: 1;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    /* Custom Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .15);
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: .2s;
+    }
+
+    .switch input:checked + .slider { background: var(--cyan); }
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+      background: #04142d;
+    }
+
+    .block-main {
+      min-width: 0;
+    }
+
+    .block-top-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .block-emoji-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05);
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .block-title-input {
+      flex: 1 1 150px;
+      min-width: 110px;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      border-radius: 8px !important;
+      padding: 4px 7px !important;
+      font-weight: 700;
+      font-size: .98rem;
+      color: var(--text);
+    }
+
+    .block-title-input:hover,
+    .block-title-input:focus {
+      background: rgba(9, 25, 68, .85) !important;
+      border-color: var(--line) !important;
+    }
+
+    .block-meta-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+      padding-left: 42px;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .time-slot {
+      font-variant-numeric: tabular-nums;
+      color: #d6e4ff;
+      font-weight: 700;
+      background: rgba(255, 255, 255, .06);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .cat-select {
+      width: auto !important;
+      padding: 2px 8px !important;
+      font-size: .78rem !important;
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, .06) !important;
+      color: var(--muted) !important;
+    }
+
+    .min-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(9, 25, 68, .9);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .08);
+      color: var(--text);
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: .15s;
+    }
+
+    .step-btn:hover { background: var(--blue); }
+
+    .min-input {
+      width: 48px !important;
+      padding: 4px 2px !important;
+      text-align: center;
+      border: 0 !important;
+      background: transparent !important;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan) !important;
+      -moz-appearance: textfield;
+    }
+
+    .min-input::-webkit-inner-spin-button,
+    .min-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .min-unit {
+      font-size: .78rem;
+      color: var(--muted);
+      padding-right: 4px;
+    }
+
+    .block-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .04);
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: .85rem;
+      transition: .15s;
+    }
+
+    .icon-btn:hover { color: #fff; border-color: var(--cyan); }
+    .icon-btn.del:hover { color: #ff9eb2; border-color: var(--danger); background: rgba(255, 92, 124, .16); }
+
+    /* Add Block Creator */
+    .creator-box {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px dashed rgba(110, 153, 255, .45);
+      background: rgba(5, 16, 48, .5);
+    }
+
+    .creator-title {
+      font-size: .92rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+      color: var(--cyan);
+    }
+
+    .creator-grid {
+      display: grid;
+      grid-template-columns: 74px 1.4fr 110px 140px auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 24, 64, .95);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: .88rem;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, .4);
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s ease;
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: .84rem;
+      line-height: 1.75;
+      margin: 14px 2px 0;
+    }
+
+    footer {
+      text-align: center;
+      color: #7f91bf;
+      font-size: .8rem;
+      padding-top: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .target-grid,
+      .live-main {
+        grid-template-columns: 1fr;
+      }
+
+      .creator-grid {
+        grid-template-columns: 76px 1fr 1fr;
+      }
+
+      .creator-grid .creator-cat { grid-column: 1 / 3; }
+      .creator-grid .creator-submit { grid-column: 3 / 4; }
+    }
+
+    @media (max-width: 640px) {
+      .page { width: min(100% - 20px, 1040px); padding-top: 18px; }
+      .brand img { width: 34px; height: 34px; }
+      .brand span { font-size: .92rem; }
+      .clock-pill { display: none; }
+      .summary-cards { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .stat-card { padding: 12px; }
+      .block-card {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+      }
+      .drag-handle { display: none; }
+      .block-meta-line { padding-left: 0; }
+      .min-stepper { justify-self: start; }
+      .block-tools { justify-self: end; }
+      .creator-grid {
+        grid-template-columns: 74px 1fr;
+      }
+      .creator-grid .creator-min,
+      .creator-grid .creator-cat,
+      .creator-grid .creator-submit { grid-column: 1 / -1; }
+      .live-step-actions .btn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="brand" href="index.html" aria-label="返回個人網站首頁">
+        <img src="favicon.png" alt="">
+        <span>migoli 的工具箱</span>
+      </a>
+      <div class="header-right">
+        <div class="clock-pill" id="liveClock">--:--:--</div>
+        <a class="back" href="index.html">← 回首頁</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">REVERSE DEPARTURE PLANNER</div>
+      <h1>出門不遲到・反推時間軸</h1>
+      <p>輸入想抵達的時間，像積木一樣自由設計你的出門步驟。執行中會即時計算動態緩衝，提早做完會存進緩衝，拖延超時立刻變色警告。</p>
+    </section>
+
+    <!-- 即時動態倒數執行面板（開始準備後展開） -->
+    <section class="panel live-panel state-safe" id="livePanel" aria-label="即時動態倒數面板">
+      <div class="live-top">
+        <div class="live-badge" id="liveBadge">
+          <span class="live-dot"></span>
+          <span id="liveBadgeText">執行中・餘裕充足</span>
+        </div>
+        <div class="live-toggles">
+          <button class="btn btn-ghost btn-sm" id="soundToggleBtn" type="button">🔔 提示音：開</button>
+          <button class="btn btn-ghost btn-sm" id="wakeLockBtn" type="button">☀️ 螢幕常亮：關</button>
+          <button class="btn btn-danger btn-sm" id="stopLiveBtn" type="button">⏹️ 結束執行</button>
+        </div>
+      </div>
+
+      <div class="live-main">
+        <div class="live-step-box">
+          <div>
+            <div class="live-step-meta">
+              <span id="liveStepProgress">步驟 1 / 5</span>
+              <span id="liveStepPlanned">原定 15 分鐘</span>
+            </div>
+            <h2 class="live-step-title">
+              <span id="liveStepEmoji">🚿</span>
+              <span id="liveStepName">洗漱換裝</span>
+            </h2>
+            <div class="live-timer" id="liveStepTimer">15:00</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="liveProgressFill"></div>
+            </div>
+            <div class="panel-sub" id="liveStepHint">依照真實時間計算，切去回訊息也不會漏秒。</div>
+          </div>
+
+          <div class="live-step-actions">
+            <button class="btn btn-primary" id="completeStepBtn" type="button">✓ 完成這步，進入下一個</button>
+            <button class="btn btn-secondary" id="add3MinBtn" type="button">+3 分鐘</button>
+            <button class="btn btn-ghost" id="skipStepBtn" type="button">⏭️ 跳過</button>
+          </div>
+        </div>
+
+        <div class="live-metrics">
+          <div class="live-metric full">
+            <span class="m-label">動態剩餘緩衝（提前做完會增加・超時會扣除）</span>
+            <span class="m-val text-safe" id="liveBufferVal">+10 分 00 秒</span>
+            <span class="m-sub" id="liveBufferSub">目前時間充裕，照節奏走就好</span>
+          </div>
+          <div class="live-metric">
+            <span class="m-label">預計抵達時間</span>
+            <span class="m-val" id="livePredictedVal">08:00</span>
+            <span class="m-sub" id="liveTargetEcho">目標 08:10</span>
+          </div>
+          <div class="live-metric">
+            <span class="m-label">最晚出門死線</span>
+            <span class="m-val" id="liveLeaveDeadlineVal">07:40</span>
+            <span class="m-sub" id="liveLeaveCountdown">距離出門還剩 --</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 目標設定與反推結果儀表板 -->
+    <section class="panel" aria-label="目標抵達時間與反推總覽">
+      <div class="target-grid">
+        <div>
+          <div class="panel-header" style="margin-bottom: 12px;">
+            <div>
+              <h2 class="panel-title">🎯 設定目標抵達時間</h2>
+              <p class="panel-sub">反推會自動扣除你開啟的所有積木時間</p>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="targetTimeInput">希望幾點抵達目的地？</label>
+              <input id="targetTimeInput" type="time" value="08:10">
+            </div>
+            <div class="field">
+              <label>日期</label>
+              <div class="day-toggle" role="group" aria-label="選擇今天或明天">
+                <button type="button" id="dayTodayBtn" class="active">今天</button>
+                <button type="button" id="dayTomorrowBtn">明天</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="eventTitleInput">行程名稱（選填）</label>
+            <input id="eventTitleInput" type="text" maxlength="32" placeholder="例如：大同早八、信義區約會、搭高鐵">
+          </div>
+
+          <div class="quick-chips" aria-label="常用抵達時間捷徑">
+            <button type="button" class="chip" data-quick-time="08:10">08:10 早八</button>
+            <button type="button" class="chip" data-quick-time="09:00">09:00</button>
+            <button type="button" class="chip" data-quick-time="10:00">10:00</button>
+            <button type="button" class="chip" data-quick-time="12:00">12:00 午約</button>
+            <button type="button" class="chip" data-quick-time="18:30">18:30 晚餐</button>
+            <button type="button" class="chip" id="plus90Btn">+90 分鐘後</button>
+          </div>
+        </div>
+
+        <div class="summary-cards">
+          <div class="stat-card highlight">
+            <div class="stat-label">⏰ 最晚開始準備</div>
+            <div class="stat-value text-safe" id="startPrepTime">--:--</div>
+            <div class="stat-note" id="startPrepCountdown">計算中…</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">🚪 極限出門死線</div>
+            <div class="stat-value" id="mustLeaveTime">--:--</div>
+            <div class="stat-note" id="mustLeaveNote">扣除通勤時間</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">⏱️ 總計預估耗時</div>
+            <div class="stat-value" id="totalDurationVal">0 分</div>
+            <div class="stat-note" id="activeCountNote">0 個啟用步驟</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">🛡️ 內建彈性緩衝</div>
+            <div class="stat-value text-warn" id="totalBufferVal">0 分</div>
+            <div class="stat-note" id="bufferNote">執行時自動轉為緩衝池</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-bar-wrap">
+        <div class="timeline-bar-head">
+          <span id="barStartLabel">開始 --:--</span>
+          <span id="barMiddleLabel">時間構成比例</span>
+          <span id="barEndLabel">抵達 --:--</span>
+        </div>
+        <div class="timeline-bar" id="timelineBar" aria-label="時間構成條"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot seg-prep"></span>盥洗整裝</span>
+          <span class="legend-item"><span class="legend-dot seg-task"></span>雜務／用餐</span>
+          <span class="legend-item"><span class="legend-dot seg-commute"></span>交通通勤</span>
+          <span class="legend-item"><span class="legend-dot seg-buffer"></span>彈性緩衝</span>
+        </div>
+      </div>
+
+      <div class="launch-bar">
+        <div class="launch-hint" id="launchHint">點一下開始後，會逐關倒數並動態追蹤你的剩餘緩衝。</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button class="btn btn-primary" id="startLiveBtn" type="button">🚀 開始準備（進入動態倒數）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 情境模板與匯入匯出 -->
+    <section class="panel" aria-label="情境模板管理">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">📂 情境模板與備份</h2>
+          <p class="panel-sub">一鍵切換不同出門情境，或將自己排好的流程存成新模板</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="saveTemplateBtn" type="button">＋ 另存目前為模板</button>
+          <button class="btn btn-ghost btn-sm" id="exportJsonBtn" type="button">↓ 匯出設定</button>
+          <button class="btn btn-ghost btn-sm" id="importJsonBtn" type="button">↑ 匯入設定</button>
+          <input id="importFileInput" type="file" accept="application/json" style="display:none;">
+        </div>
+      </div>
+      <div class="templates-row" id="templatesRow"></div>
+    </section>
+
+    <!-- 自由積木步驟清單 -->
+    <section class="panel" aria-label="自由組裝出門步驟區塊">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">🧱 自由設計你的步驟積木</h2>
+          <p class="panel-sub">可直接改字、調分鐘、開關某一步（例如今天不洗頭就先關掉）、或拖曳／按鈕調整順序</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost btn-sm" id="enableAllBtn" type="button">全部開啟</button>
+          <button class="btn btn-ghost btn-sm" id="clearBlocksBtn" type="button">清空重排</button>
+        </div>
+      </div>
+
+      <div class="blocks-list" id="blocksList"></div>
+
+      <!-- 自訂新增積木 -->
+      <div class="creator-box">
+        <div class="creator-title">＋ 創造新的步驟區塊</div>
+        <div class="creator-grid">
+          <div class="field">
+            <label for="newEmoji">圖示</label>
+            <input id="newEmoji" type="text" maxlength="4" value="✨" style="text-align:center;">
+          </div>
+          <div class="field">
+            <label for="newTitle">步驟名稱</label>
+            <input id="newTitle" type="text" maxlength="30" placeholder="例如：吹頭髮、買咖啡、牽機車">
+          </div>
+          <div class="field creator-min">
+            <label for="newMinutes">預估分鐘</label>
+            <input id="newMinutes" type="number" min="1" max="300" value="10">
+          </div>
+          <div class="field creator-cat">
+            <label for="newCategory">分類</label>
+            <select id="newCategory">
+              <option value="prep">盥洗整裝</option>
+              <option value="task">雜務／用餐</option>
+              <option value="commute">交通通勤</option>
+              <option value="buffer">彈性緩衝</option>
+            </select>
+          </div>
+          <div class="creator-submit">
+            <button class="btn btn-primary" id="addBlockBtn" type="button" style="width:100%;">加入區塊</button>
+          </div>
+        </div>
+
+        <div class="quick-chips" style="margin-top:12px;" aria-label="常用積木一鍵加入">
+          <span style="font-size:.8rem; color:var(--muted); align-self:center; margin-right:2px;">快速加入：</span>
+          <button type="button" class="chip" data-quick-block="🧴|洗頭吹乾|20|prep">+ 洗頭吹乾 20分</button>
+          <button type="button" class="chip" data-quick-block="🍳|買吃早餐|15|task">+ 買吃早餐 15分</button>
+          <button type="button" class="chip" data-quick-block="🎒|檢查鑰匙錢包|5|task">+ 檢查物品 5分</button>
+          <button type="button" class="chip" data-quick-block="🚇|搭捷運／公車|30|commute">+ 通勤 30分</button>
+          <button type="button" class="chip" data-quick-block="🛵|騎車找車位|20|commute">+ 騎車找位 20分</button>
+          <button type="button" class="chip" data-quick-block="🛡️|防突發緩衝|10|buffer">+ 緩衝 10分</button>
+        </div>
+      </div>
+
+      <p class="note">
+        小技巧：把類型設成「彈性緩衝」的區塊，在進入即時執行模式時會自動整合成你的「動態緩衝池」。前面步驟提早按完成，省下的秒數會直接存進緩衝池；一旦某關拖延超時，就會即時開始吃掉緩衝並變色提醒！所有設定只保存在你的本機瀏覽器中。
+      </p>
+    </section>
+
+    <footer>資料僅儲存於本機瀏覽器 localStorage · 離線也能正常計算</footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'migoli_departure_planner_v1';
+    const EMOJI_POOL = ['⏰','🚿','🧴','👕','💄','🎒','🍳','☕','🔑','👟','🚶','🚌','🚇','🛵','🚗','🚄','🛡️','✨','📱','🎧'];
+
+    const BUILTIN_TEMPLATES = [
+      {
+        id: 'tpl_class',
+        name: '📚 早八趕課',
+        builtin: true,
+        targetTime: '08:10',
+        eventTitle: '早八上課',
+        blocks: [
+          { id: 'b1', emoji: '⏰', title: '賴床醒腦', minutes: 10, category: 'prep', enabled: true },
+          { id: 'b2', emoji: '🚿', title: '刷牙洗臉換裝', minutes: 15, category: 'prep', enabled: true },
+          { id: 'b3', emoji: '🎒', title: '收筆電與學生證', minutes: 5, category: 'task', enabled: true },
+          { id: 'b4', emoji: '🍳', title: '買早餐', minutes: 10, category: 'task', enabled: true },
+          { id: 'b5', emoji: '🚇', title: '通勤到學校', minutes: 30, category: 'commute', enabled: true },
+          { id: 'b6', emoji: '🛡️', title: '等車／爬樓梯緩衝', minutes: 10, category: 'buffer', enabled: true }
+        ]
+      },
+      {
+        id: 'tpl_date',
+        name: '✨ 約會聚餐',
+        builtin: true,
+        targetTime: '12:00',
+        eventTitle: '朋友聚餐',
+        blocks: [
+          { id: 'd1', emoji: '🚿', title: '洗澡吹頭髮', minutes: 25, category: 'prep', enabled: true },
+          { id: 'd2', emoji: '👕', title: '穿搭與整理儀容', minutes: 20, category: 'prep', enabled: true },
+          { id: 'd3', emoji: '🔋', title: '檢查行充與錢包', minutes: 5, category: 'task', enabled: true },
+          { id: 'd4', emoji: '🚇', title: '搭車前往餐廳', minutes: 35, category: 'commute', enabled: true },
+          { id: 'd5', emoji: '🛡️', title: '找路提早到緩衝', minutes: 15, category: 'buffer', enabled: true }
+        ]
+      },
+      {
+        id: 'tpl_train',
+        name: '🚄 搭高鐵出遠門',
+        builtin: true,
+        targetTime: '09:30',
+        eventTitle: '高鐵發車',
+        blocks: [
+          { id: 't1', emoji: '🧳', title: '最後檢查行李與車票', minutes: 15, category: 'task', enabled: true },
+          { id: 't2', emoji: '🚿', title: '整裝出門', minutes: 15, category: 'prep', enabled: true },
+          { id: 't3', emoji: '🚗', title: '前往車站', minutes: 40, category: 'commute', enabled: true },
+          { id: 't4', emoji: '🎫', title: '進站買水找月台', minutes: 15, category: 'task', enabled: true },
+          { id: 't5', emoji: '🛡️', title: '塞車／安檢緩衝', minutes: 15, category: 'buffer', enabled: true }
+        ]
+      }
+    ];
+
+    const CAT_LABELS = {
+      prep: '盥洗整裝',
+      task: '雜務／用餐',
+      commute: '交通通勤',
+      buffer: '彈性緩衝'
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function uid() {
+      return 'blk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function defaultDayOffset(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(h || 0, m || 0, 0, 0);
+      // 若目標時間比現在早超過 60 分鐘，預設為明天
+      return (target.getTime() < now.getTime() - 60 * 60 * 1000) ? 1 : 0;
+    }
+
+    let state = {
+      targetTime: '08:10',
+      dayOffset: 0,
+      eventTitle: '早八上課',
+      blocks: clone(BUILTIN_TEMPLATES[0].blocks),
+      customTemplates: [],
+      soundEnabled: true
+    };
+
+    let live = {
+      active: false,
+      queue: [],          // 執行中的非緩衝步驟陣列（複製）
+      currentIndex: 0,
+      stepStartMs: 0,
+      targetTimestamp: 0,
+      lastWarnLevel: 'safe',
+      alertedOvertimeForIndex: -1
+    };
+
+    let wakeLockSentinel = null;
+    let audioCtx = null;
+    let dragSourceId = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.blocks)) {
+            state = {
+              targetTime: parsed.targetTime || '08:10',
+              dayOffset: parsed.dayOffset === 1 ? 1 : 0,
+              eventTitle: parsed.eventTitle || '',
+              blocks: parsed.blocks,
+              customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
+              soundEnabled: parsed.soundEnabled !== false
+            };
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('讀取本機設定失敗，改用預設值', e);
+      }
+      state.dayOffset = defaultDayOffset(state.targetTime);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('儲存本機設定失敗', e);
+      }
+    }
+
+    function parseTimeToMinutes(timeStr) {
+      const [h, m] = (timeStr || '08:00').split(':').map(Number);
+      return ((h || 0) * 60 + (m || 0)) % 1440;
+    }
+
+    function formatMinutesToHHMM(totalMin) {
+      const norm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(norm / 60)).padStart(2, '0');
+      const m = String(norm % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function formatDateHHMM(dateObj) {
+      const h = String(dateObj.getHours()).padStart(2, '0');
+      const m = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function formatSignedDuration(totalSec) {
+      const sign = totalSec < 0 ? '-' : '+';
+      const abs = Math.abs(Math.round(totalSec));
+      const h = Math.floor(abs / 3600);
+      const m = Math.floor((abs % 3600) / 60);
+      const s = abs % 60;
+      if (h > 0) return `${sign}${h} 時 ${String(m).padStart(2, '0')} 分`;
+      return `${sign}${m} 分 ${String(s).padStart(2, '0')} 秒`;
+    }
+
+    function formatMMSS(totalSec) {
+      const sign = totalSec < 0 ? '-' : '';
+      const abs = Math.abs(Math.ceil(totalSec));
+      const h = Math.floor(abs / 3600);
+      const m = Math.floor((abs % 3600) / 60);
+      const s = abs % 60;
+      if (h > 0) {
+        return `${sign}${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${sign}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getTargetTimestamp() {
+      const [h, m] = (state.targetTime || '08:00').split(':').map(Number);
+      const d = new Date();
+      d.setHours(h || 0, m || 0, 0, 0);
+      if (state.dayOffset === 1) {
+        d.setDate(d.getDate() + 1);
+      }
+      return d.getTime();
+    }
+
+    function playChime(type = 'step') {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const notes = type === 'danger'
+          ? [440, 349.23]
+          : type === 'warn'
+            ? [523.25, 440]
+            : type === 'finish'
+              ? [523.25, 659.25, 783.99, 1046.5]
+              : [587.33, 880];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === 'danger' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.12 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.3);
+        });
+      } catch (e) {
+        console.warn('無法播放提示音', e);
+      }
+    }
+
+    function computeSchedule() {
+      const targetMin = parseTimeToMinutes(state.targetTime);
+      const enabledBlocks = state.blocks.filter(b => b.enabled && Number(b.minutes) > 0);
+      const totalMin = enabledBlocks.reduce((sum, b) => sum + Number(b.minutes), 0);
+      const bufferMin = enabledBlocks
+        .filter(b => b.category === 'buffer')
+        .reduce((sum, b) => sum + Number(b.minutes), 0);
+      const commuteMin = enabledBlocks
+        .filter(b => b.category === 'commute')
+        .reduce((sum, b) => sum + Number(b.minutes), 0);
+
+      const startMin = targetMin - totalMin;
+      const mustLeaveMin = targetMin - commuteMin;
+
+      // 替每個啟用中的區塊計算反推起訖時間
+      let cursor = startMin;
+      const slots = {};
+      state.blocks.forEach(b => {
+        if (b.enabled && Number(b.minutes) > 0) {
+          const s = cursor;
+          const e = cursor + Number(b.minutes);
+          slots[b.id] = `${formatMinutesToHHMM(s)} – ${formatMinutesToHHMM(e)}`;
+          cursor = e;
+        } else {
+          slots[b.id] = '已關閉';
+        }
+      });
+
+      return {
+        targetMin,
+        startMin,
+        mustLeaveMin,
+        totalMin,
+        bufferMin,
+        commuteMin,
+        enabledCount: enabledBlocks.length,
+        enabledBlocks,
+        slots
+      };
+    }
+
+    function syncInputsFromState() {
+      $('targetTimeInput').value = state.targetTime;
+      $('eventTitleInput').value = state.eventTitle;
+    }
+
+    function updateStartCountdown() {
+      const s = computeSchedule();
+      const targetTs = getTargetTimestamp();
+      const startTs = targetTs - s.totalMin * 60000;
+      const diffStartMin = Math.round((startTs - Date.now()) / 60000);
+
+      $('startPrepTime').textContent = s.totalMin > 0 ? formatMinutesToHHMM(s.startMin) : state.targetTime;
+      if (s.totalMin === 0) {
+        $('startPrepCountdown').textContent = '請至少開啟 1 個步驟積木';
+        $('startPrepTime').className = 'stat-value';
+      } else if (diffStartMin > 0) {
+        const h = Math.floor(diffStartMin / 60);
+        const m = diffStartMin % 60;
+        $('startPrepCountdown').textContent = h > 0
+          ? `距離開始還有 ${h} 小時 ${m} 分`
+          : `距離開始還有 ${m} 分鐘`;
+        $('startPrepTime').className = 'stat-value text-safe';
+      } else if (diffStartMin === 0) {
+        $('startPrepCountdown').textContent = '就是現在！該開始準備囉';
+        $('startPrepTime').className = 'stat-value text-warn';
+      } else {
+        const late = Math.abs(diffStartMin);
+        const h = Math.floor(late / 60);
+        const m = late % 60;
+        const lateText = h > 0 ? `${h} 小時 ${m} 分` : `${m} 分鐘`;
+        $('startPrepCountdown').textContent = `已過建議開始時間 ${lateText}`;
+        $('startPrepTime').className = late <= s.bufferMin ? 'stat-value text-warn' : 'stat-value text-danger';
+      }
+    }
+
+    function renderSummary() {
+      const s = computeSchedule();
+      $('dayTodayBtn').classList.toggle('active', state.dayOffset === 0);
+      $('dayTomorrowBtn').classList.toggle('active', state.dayOffset === 1);
+      updateStartCountdown();
+
+
+
+      $('mustLeaveTime').textContent = formatMinutesToHHMM(s.mustLeaveMin);
+      $('mustLeaveNote').textContent = s.commuteMin > 0
+        ? `交通通勤共 ${s.commuteMin} 分（含緩衝建議 ${formatMinutesToHHMM(s.mustLeaveMin - s.bufferMin)} 出門）`
+        : '尚未加入「交通通勤」區塊';
+
+      const th = Math.floor(s.totalMin / 60);
+      const tm = s.totalMin % 60;
+      $('totalDurationVal').textContent = th > 0 ? `${th}時 ${tm}分` : `${tm} 分`;
+      $('activeCountNote').textContent = `${s.enabledCount} / ${state.blocks.length} 個步驟已啟用`;
+
+      $('totalBufferVal').textContent = `${s.bufferMin} 分`;
+      $('bufferNote').textContent = s.bufferMin > 0
+        ? '執行中自動匯入動態緩衝池'
+        : '零緩衝模式（超時立即紅燈警告）';
+
+      // Timeline proportional bar
+      const bar = $('timelineBar');
+      bar.innerHTML = '';
+      if (s.totalMin > 0) {
+        s.enabledBlocks.forEach(b => {
+          const seg = document.createElement('div');
+          seg.className = `timeline-seg seg-${b.category}`;
+          seg.style.width = `${(Number(b.minutes) / s.totalMin) * 100}%`;
+          seg.title = `${b.emoji} ${b.title}（${b.minutes} 分｜${s.slots[b.id]}）`;
+          bar.appendChild(seg);
+        });
+      }
+      $('barStartLabel').textContent = `開始 ${formatMinutesToHHMM(s.startMin)}`;
+      $('barEndLabel').textContent = `${state.dayOffset === 1 ? '明天 ' : '今天 '}抵達 ${state.targetTime}`;
+      $('barMiddleLabel').textContent = s.totalMin > 0 ? `總時長 ${s.totalMin} 分鐘` : '尚無啟用步驟';
+
+      const nonBufferEnabled = s.enabledBlocks.filter(b => b.category !== 'buffer');
+      $('startLiveBtn').disabled = nonBufferEnabled.length === 0;
+      $('launchHint').textContent = nonBufferEnabled.length === 0
+        ? '至少需要 1 個非緩衝步驟才能啟動動態倒數。'
+        : `共 ${nonBufferEnabled.length} 個執行關卡 ＋ ${s.bufferMin} 分鐘動態緩衝池準備就緒。`;
+    }
+
+    function renderBlocks() {
+      const list = $('blocksList');
+      const s = computeSchedule();
+
+      if (state.blocks.length === 0) {
+        list.innerHTML = '<div class="empty-state">目前還沒有步驟積木，請從下方「創造新的步驟區塊」或點選上方模板快速載入！</div>';
+        return;
+      }
+
+      const currentLiveId = live.active && live.queue[live.currentIndex]
+        ? live.queue[live.currentIndex].id
+        : null;
+      const doneLiveIds = new Set(
+        live.active ? live.queue.slice(0, live.currentIndex).map(b => b.id) : []
+      );
+
+      list.innerHTML = '';
+      state.blocks.forEach((block, index) => {
+        const card = document.createElement('div');
+        card.className = 'block-card';
+        card.dataset.id = block.id;
+        card.dataset.cat = block.category;
+        card.draggable = true;
+
+        if (!block.enabled) card.classList.add('disabled-block');
+        if (block.id === currentLiveId) card.classList.add('is-live-current');
+        if (doneLiveIds.has(block.id)) card.classList.add('is-live-done');
+
+        const drag = document.createElement('div');
+        drag.className = 'drag-handle';
+        drag.title = '拖曳調整順序';
+        drag.textContent = '⋮⋮';
+
+        const sw = document.createElement('label');
+        sw.className = 'switch';
+        sw.title = block.enabled ? '點擊暫時關閉此步驟' : '點擊重新開啟此步驟';
+        const swInput = document.createElement('input');
+        swInput.type = 'checkbox';
+        swInput.checked = !!block.enabled;
+        swInput.addEventListener('change', () => {
+          block.enabled = swInput.checked;
+          saveState();
+          renderAll();
+        });
+        const swSlider = document.createElement('span');
+        swSlider.className = 'slider';
+        sw.appendChild(swInput);
+        sw.appendChild(swSlider);
+
+        const main = document.createElement('div');
+        main.className = 'block-main';
+
+        const topLine = document.createElement('div');
+        topLine.className = 'block-top-line';
+
+        const emojiBtn = document.createElement('button');
+        emojiBtn.type = 'button';
+        emojiBtn.className = 'block-emoji-btn';
+        emojiBtn.title = '點擊切換圖示';
+        emojiBtn.textContent = block.emoji || '✨';
+        emojiBtn.addEventListener('click', () => {
+          const curIdx = EMOJI_POOL.indexOf(block.emoji);
+          block.emoji = EMOJI_POOL[(curIdx + 1) % EMOJI_POOL.length];
+          saveState();
+          renderAll();
+        });
+
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.className = 'block-title-input';
+        titleInput.value = block.title;
+        titleInput.maxLength = 30;
+        titleInput.setAttribute('aria-label', '步驟名稱');
+        titleInput.addEventListener('change', () => {
+          block.title = titleInput.value.trim() || '未命名步驟';
+          saveState();
+          renderSummary();
+        });
+
+        topLine.appendChild(emojiBtn);
+        topLine.appendChild(titleInput);
+
+        const metaLine = document.createElement('div');
+        metaLine.className = 'block-meta-line';
+
+        const slotSpan = document.createElement('span');
+        slotSpan.className = 'time-slot';
+        slotSpan.textContent = s.slots[block.id] || '—';
+
+        const catSel = document.createElement('select');
+        catSel.className = 'cat-select';
+        catSel.setAttribute('aria-label', '步驟分類');
+        Object.entries(CAT_LABELS).forEach(([k, label]) => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = label;
+          if (block.category === k) opt.selected = true;
+          catSel.appendChild(opt);
+        });
+        catSel.addEventListener('change', () => {
+          block.category = catSel.value;
+          saveState();
+          renderAll();
+        });
+
+        metaLine.appendChild(slotSpan);
+        metaLine.appendChild(catSel);
+
+        if (block.id === currentLiveId) {
+          const tag = document.createElement('span');
+          tag.style.color = 'var(--cyan)';
+          tag.style.fontWeight = '800';
+          tag.textContent = '● 進行中';
+          metaLine.appendChild(tag);
+        } else if (doneLiveIds.has(block.id)) {
+          const tag = document.createElement('span');
+          tag.style.color = 'var(--muted)';
+          tag.textContent = '✓ 已完成';
+          metaLine.appendChild(tag);
+        }
+
+        main.appendChild(topLine);
+        main.appendChild(metaLine);
+
+        // Minutes stepper
+        const stepper = document.createElement('div');
+        stepper.className = 'min-stepper';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'step-btn';
+        minusBtn.textContent = '−';
+        minusBtn.title = '減少 1 分鐘（按住 Shift 減 5 分）';
+        minusBtn.addEventListener('click', (e) => {
+          const step = e.shiftKey ? 5 : 1;
+          block.minutes = Math.max(1, Number(block.minutes) - step);
+          saveState();
+          renderAll();
+        });
+
+        const minInput = document.createElement('input');
+        minInput.type = 'number';
+        minInput.className = 'min-input';
+        minInput.min = '1';
+        minInput.max = '300';
+        minInput.value = block.minutes;
+        minInput.setAttribute('aria-label', '分鐘數');
+        minInput.addEventListener('change', () => {
+          const v = Math.max(1, Math.min(300, parseInt(minInput.value, 10) || 1));
+          block.minutes = v;
+          saveState();
+          renderAll();
+        });
+
+        const unitSpan = document.createElement('span');
+        unitSpan.className = 'min-unit';
+        unitSpan.textContent = '分';
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'step-btn';
+        plusBtn.textContent = '+';
+        plusBtn.title = '增加 1 分鐘（按住 Shift 加 5 分）';
+        plusBtn.addEventListener('click', (e) => {
+          const step = e.shiftKey ? 5 : 1;
+          block.minutes = Math.min(300, Number(block.minutes) + step);
+          saveState();
+          renderAll();
+        });
+
+        stepper.appendChild(minusBtn);
+        stepper.appendChild(minInput);
+        stepper.appendChild(unitSpan);
+        stepper.appendChild(plusBtn);
+
+        // Tools (Up, Down, Delete)
+        const tools = document.createElement('div');
+        tools.className = 'block-tools';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'icon-btn';
+        upBtn.textContent = '↑';
+        upBtn.title = '往上移';
+        upBtn.disabled = index === 0;
+        upBtn.addEventListener('click', () => moveBlock(index, index - 1));
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'icon-btn';
+        downBtn.textContent = '↓';
+        downBtn.title = '往下移';
+        downBtn.disabled = index === state.blocks.length - 1;
+        downBtn.addEventListener('click', () => moveBlock(index, index + 1));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-btn del';
+        delBtn.textContent = '✕';
+        delBtn.title = '刪除此區塊';
+        delBtn.addEventListener('click', () => {
+          state.blocks.splice(index, 1);
+          saveState();
+          renderAll();
+          showToast('已刪除步驟區塊');
+        });
+
+        tools.appendChild(upBtn);
+        tools.appendChild(downBtn);
+        tools.appendChild(delBtn);
+
+        // Drag and drop handlers
+        card.addEventListener('dragstart', (e) => {
+          dragSourceId = block.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          dragSourceId = null;
+          card.classList.remove('dragging');
+          document.querySelectorAll('.block-card.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (dragSourceId && dragSourceId !== block.id) {
+            card.classList.add('drag-over');
+          }
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!dragSourceId || dragSourceId === block.id) return;
+          const fromIdx = state.blocks.findIndex(b => b.id === dragSourceId);
+          const toIdx = state.blocks.findIndex(b => b.id === block.id);
+          if (fromIdx >= 0 && toIdx >= 0) {
+            const [moved] = state.blocks.splice(fromIdx, 1);
+            state.blocks.splice(toIdx, 0, moved);
+            saveState();
+            renderAll();
+          }
+        });
+
+        card.appendChild(drag);
+        card.appendChild(sw);
+        card.appendChild(main);
+        card.appendChild(stepper);
+        card.appendChild(tools);
+        list.appendChild(card);
+      });
+    }
+
+    function moveBlock(from, to) {
+      if (to < 0 || to >= state.blocks.length) return;
+      const [item] = state.blocks.splice(from, 1);
+      state.blocks.splice(to, 0, item);
+      saveState();
+      renderAll();
+    }
+
+    function renderTemplates() {
+      const row = $('templatesRow');
+      row.innerHTML = '';
+      const all = [...BUILTIN_TEMPLATES, ...state.customTemplates];
+
+      all.forEach(tpl => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'tpl-pill';
+        pill.textContent = tpl.name;
+        pill.addEventListener('click', () => {
+          state.targetTime = tpl.targetTime || state.targetTime;
+          state.dayOffset = defaultDayOffset(state.targetTime);
+          state.eventTitle = tpl.eventTitle || '';
+          state.blocks = clone(tpl.blocks).map(b => ({ ...b, id: uid() }));
+          saveState();
+          renderAll();
+          showToast(`已載入模板：${tpl.name}`);
+        });
+
+        if (!tpl.builtin) {
+          const del = document.createElement('span');
+          del.className = 'tpl-del';
+          del.textContent = '×';
+          del.title = '刪除自訂模板';
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.customTemplates = state.customTemplates.filter(t => t.id !== tpl.id);
+            saveState();
+            renderTemplates();
+            showToast(`已刪除模板：${tpl.name}`);
+          });
+          pill.appendChild(del);
+        }
+
+        row.appendChild(pill);
+      });
+    }
+
+    function renderAll() {
+      if (document.activeElement !== $('targetTimeInput')) $('targetTimeInput').value = state.targetTime;
+      if (document.activeElement !== $('eventTitleInput')) $('eventTitleInput').value = state.eventTitle;
+      renderSummary();
+      renderBlocks();
+      renderTemplates();
+      $('soundToggleBtn').textContent = state.soundEnabled ? '🔔 提示音：開' : '🔕 提示音：關';
+    }
+
+    /* ================= 即時動態倒數執行引擎 ================= */
+    function startLiveMode() {
+      const s = computeSchedule();
+      const actionBlocks = s.enabledBlocks.filter(b => b.category !== 'buffer');
+      if (actionBlocks.length === 0) {
+        showToast('請至少開啟一個步驟積木再開始！');
+        return;
+      }
+
+      live.active = true;
+      live.queue = clone(actionBlocks);
+      live.currentIndex = 0;
+      live.stepStartMs = Date.now();
+      live.targetTimestamp = getTargetTimestamp();
+      live.lastWarnLevel = 'safe';
+      live.alertedOvertimeForIndex = -1;
+
+      $('livePanel').classList.add('active');
+      $('startLiveBtn').textContent = '🔄 重新啟動動態倒數';
+      playChime('step');
+      updateLiveTick();
+      renderBlocks();
+      $('livePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('已開始準備！動態緩衝引擎啟動中');
+    }
+
+    function stopLiveMode(finished = false) {
+      live.active = false;
+      $('livePanel').classList.remove('active');
+      $('startLiveBtn').textContent = '🚀 開始準備（進入動態倒數）';
+      releaseWakeLock();
+      renderBlocks();
+      if (finished) {
+        playChime('finish');
+        showToast('🎉 所有步驟完成！祝你一路順風不遲到！');
+      } else {
+        showToast('已結束即時倒數模式');
+      }
+    }
+
+    function advanceStep(skipped = false) {
+      if (!live.active) return;
+      if (live.currentIndex + 1 >= live.queue.length) {
+        stopLiveMode(true);
+        return;
+      }
+      live.currentIndex += 1;
+      live.stepStartMs = Date.now();
+      live.alertedOvertimeForIndex = -1;
+      playChime('step');
+      updateLiveTick();
+      renderBlocks();
+      if (skipped) showToast('已跳過這步，剩餘時間已併入緩衝池');
+      else showToast('完成！進入下一個步驟');
+    }
+
+    function updateLiveTick() {
+      if (!live.active) return;
+      const now = Date.now();
+      const cur = live.queue[live.currentIndex];
+      if (!cur) return;
+
+      const plannedSec = Number(cur.minutes) * 60;
+      const elapsedSec = (now - live.stepStartMs) / 1000;
+      const stepRemainSec = plannedSec - elapsedSec;
+
+      // 後續未開始步驟的總預估秒數
+      const afterSec = live.queue
+        .slice(live.currentIndex + 1)
+        .reduce((sum, b) => sum + Number(b.minutes) * 60, 0);
+
+      // 剩餘待完成工作時間（當前步驟若已超時則以 0 計，因為超時已直接反映在 now 推進）
+      const remainingWorkSec = Math.max(0, stepRemainSec) + afterSec;
+      const predictedArrivalMs = now + remainingWorkSec * 1000;
+      const liveBufferSec = (live.targetTimestamp - predictedArrivalMs) / 1000;
+
+      // 通勤時間計算出門死線
+      const commuteSec = live.queue
+        .filter(b => b.category === 'commute')
+        .reduce((sum, b) => sum + Number(b.minutes) * 60, 0);
+      const leaveDeadlineMs = live.targetTimestamp - commuteSec * 1000;
+      const secToLeave = (leaveDeadlineMs - now) / 1000;
+
+      // 更新步驟資訊
+      $('liveStepProgress').textContent = `步驟 ${live.currentIndex + 1} / ${live.queue.length} · ${CAT_LABELS[cur.category]}`;
+      $('liveStepPlanned').textContent = `預估 ${cur.minutes} 分鐘`;
+      $('liveStepEmoji').textContent = cur.emoji || '✨';
+      $('liveStepName').textContent = cur.title;
+
+      const timerEl = $('liveStepTimer');
+      const fillEl = $('liveProgressFill');
+
+      if (stepRemainSec >= 0) {
+        timerEl.textContent = formatMMSS(stepRemainSec);
+        timerEl.classList.remove('overtime');
+        const pct = Math.min(100, Math.max(0, (elapsedSec / plannedSec) * 100));
+        fillEl.style.width = `${pct}%`;
+        fillEl.classList.remove('overtime');
+        $('liveStepHint').textContent = '提前完成點擊下方按鈕，省下的時間會立刻存進緩衝池！';
+      } else {
+        timerEl.textContent = `超時 +${formatMMSS(Math.abs(stepRemainSec))}`;
+        timerEl.classList.add('overtime');
+        fillEl.style.width = '100%';
+        fillEl.classList.add('overtime');
+        $('liveStepHint').textContent = '⚠️ 這一步已超過預估時間，正在即時消耗你的動態緩衝池！';
+        if (live.alertedOvertimeForIndex !== live.currentIndex) {
+          live.alertedOvertimeForIndex = live.currentIndex;
+          playChime('warn');
+        }
+      }
+
+      // 更新動態緩衝與變色警示
+      const panel = $('livePanel');
+      const bufVal = $('liveBufferVal');
+      const bufSub = $('liveBufferSub');
+      const badgeText = $('liveBadgeText');
+
+      bufVal.textContent = formatSignedDuration(liveBufferSec);
+
+      let level = 'safe';
+      if (liveBufferSec < 0) {
+        level = 'danger';
+        bufVal.className = 'm-val text-danger';
+        badgeText.textContent = '⚠️ 警告・已落後死線';
+        bufSub.textContent = '緩衝已耗盡！請加速或跳過非必要步驟';
+      } else if (liveBufferSec <= 300) {
+        level = 'warn';
+        bufVal.className = 'm-val text-warn';
+        badgeText.textContent = '⚡ 注意・緩衝低於 5 分鐘';
+        bufSub.textContent = '緩衝快見底了，動作可以稍微加快一點';
+      } else {
+        level = 'safe';
+        bufVal.className = 'm-val text-safe';
+        badgeText.textContent = '✓ 執行中・餘裕充足';
+        bufSub.textContent = '進度很穩，照著目前的節奏走就不會遲到';
+      }
+
+      if (level !== live.lastWarnLevel) {
+        if (level === 'danger') playChime('danger');
+        else if (level === 'warn' && live.lastWarnLevel === 'safe') playChime('warn');
+        live.lastWarnLevel = level;
+      }
+
+      panel.classList.remove('state-safe', 'state-warn', 'state-danger');
+      panel.classList.add(`state-${level}`);
+
+      $('livePredictedVal').textContent = formatDateHHMM(new Date(predictedArrivalMs));
+      $('livePredictedVal').className = `m-val ${level === 'danger' ? 'text-danger' : level === 'warn' ? 'text-warn' : 'text-safe'}`;
+      $('liveTargetEcho').textContent = `目標 ${state.targetTime}${state.eventTitle ? ' · ' + state.eventTitle : ''}`;
+
+      $('liveLeaveDeadlineVal').textContent = formatDateHHMM(new Date(leaveDeadlineMs));
+      if (commuteSec <= 0) {
+        $('liveLeaveCountdown').textContent = '無設定交通通勤區塊';
+      } else if (secToLeave > 0) {
+        const lm = Math.floor(secToLeave / 60);
+        $('liveLeaveCountdown').textContent = lm >= 60
+          ? `距離死線還有 ${Math.floor(lm / 60)} 時 ${lm % 60} 分`
+          : `距離死線還有 ${lm} 分 ${Math.floor(secToLeave % 60)} 秒`;
+      } else {
+        $('liveLeaveCountdown').textContent = '已過出門死線，快衝！';
+      }
+
+      const nextBlock = live.queue[live.currentIndex + 1];
+      $('completeStepBtn').textContent = nextBlock
+        ? `✓ 完成，下一步：${nextBlock.emoji} ${nextBlock.title}`
+        : '🎉 完成最後一步！';
+    }
+
+    /* ================= Wake Lock (螢幕防休眠) ================= */
+    async function toggleWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        showToast('此瀏覽器不支援螢幕常亮功能');
+        return;
+      }
+      if (wakeLockSentinel) {
+        await releaseWakeLock();
+        showToast('已關閉螢幕常亮');
+      } else {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          $('wakeLockBtn').textContent = '☀️ 螢幕常亮：開';
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            $('wakeLockBtn').textContent = '☀️ 螢幕常亮：關';
+          });
+          showToast('已開啟螢幕常亮，準備過程不會熄屏');
+        } catch (e) {
+          showToast('無法啟用螢幕常亮：' + e.message);
+        }
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (_) {}
+        wakeLockSentinel = null;
+      }
+      $('wakeLockBtn').textContent = '☀️ 螢幕常亮：關';
+    }
+
+    /* ================= 事件綁定 ================= */
+    $('targetTimeInput').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      state.targetTime = e.target.value;
+      state.dayOffset = defaultDayOffset(state.targetTime);
+      saveState();
+      renderAll();
+    });
+
+    $('eventTitleInput').addEventListener('input', (e) => {
+      state.eventTitle = e.target.value;
+      saveState();
+    });
+
+    $('dayTodayBtn').addEventListener('click', () => {
+      state.dayOffset = 0;
+      saveState();
+      renderSummary();
+    });
+
+    $('dayTomorrowBtn').addEventListener('click', () => {
+      state.dayOffset = 1;
+      saveState();
+      renderSummary();
+    });
+
+    document.querySelectorAll('[data-quick-time]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.targetTime = btn.dataset.quickTime;
+        state.dayOffset = defaultDayOffset(state.targetTime);
+        saveState();
+        renderAll();
+      });
+    });
+
+    $('plus90Btn').addEventListener('click', () => {
+      const target = new Date(Date.now() + 90 * 60000);
+      const now = new Date();
+      state.targetTime = formatDateHHMM(target);
+      state.dayOffset = target.getDate() !== now.getDate() ? 1 : 0;
+      saveState();
+      renderAll();
+      showToast(`已設為 90 分鐘後（${state.targetTime}）`);
+    });
+
+    $('addBlockBtn').addEventListener('click', () => {
+      const title = $('newTitle').value.trim();
+      const minutes = Math.max(1, Math.min(300, parseInt($('newMinutes').value, 10) || 10));
+      const emoji = $('newEmoji').value.trim() || '✨';
+      const category = $('newCategory').value;
+
+      if (!title) {
+        $('newTitle').focus();
+        showToast('請輸入步驟名稱喔！');
+        return;
+      }
+
+      state.blocks.push({
+        id: uid(),
+        emoji,
+        title,
+        minutes,
+        category,
+        enabled: true
+      });
+      $('newTitle').value = '';
+      saveState();
+      renderAll();
+      showToast(`已加入：${emoji} ${title}（${minutes} 分）`);
+    });
+
+    $('newTitle').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('addBlockBtn').click();
+      }
+    });
+
+    document.querySelectorAll('[data-quick-block]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [emoji, title, min, category] = btn.dataset.quickBlock.split('|');
+        state.blocks.push({
+          id: uid(),
+          emoji,
+          title,
+          minutes: Number(min),
+          category,
+          enabled: true
+        });
+        saveState();
+        renderAll();
+        showToast(`已快速加入：${emoji} ${title}`);
+      });
+    });
+
+    $('enableAllBtn').addEventListener('click', () => {
+      state.blocks.forEach(b => { b.enabled = true; });
+      saveState();
+      renderAll();
+      showToast('已開啟所有步驟');
+    });
+
+    $('clearBlocksBtn').addEventListener('click', () => {
+      if (state.blocks.length === 0) return;
+      if (!confirm('確定要清空目前的全部步驟積木嗎？（已儲存的模板不會受影響）')) return;
+      state.blocks = [];
+      saveState();
+      renderAll();
+      showToast('已清空步驟清單');
+    });
+
+    $('saveTemplateBtn').addEventListener('click', () => {
+      if (state.blocks.length === 0) {
+        showToast('目前沒有步驟可以存成模板喔！');
+        return;
+      }
+      const defaultName = state.eventTitle ? `⭐ ${state.eventTitle}` : '⭐ 我的自訂流程';
+      const name = prompt('請幫這個模板取個名字：', defaultName);
+      if (!name || !name.trim()) return;
+      state.customTemplates.push({
+        id: 'tpl_' + Date.now().toString(36),
+        name: name.trim().slice(0, 20),
+        builtin: false,
+        targetTime: state.targetTime,
+        eventTitle: state.eventTitle,
+        blocks: clone(state.blocks)
+      });
+      saveState();
+      renderTemplates();
+      showToast(`已儲存模板：${name.trim()}`);
+    });
+
+    $('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'migoli-departure-plan.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('已匯出設定檔 JSON');
+    });
+
+    $('importJsonBtn').addEventListener('click', () => $('importFileInput').click());
+    $('importFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data.blocks)) throw new Error('格式不正確');
+        state = {
+          targetTime: data.targetTime || '08:10',
+          dayOffset: defaultDayOffset(data.targetTime || '08:10'),
+          eventTitle: data.eventTitle || '',
+          blocks: data.blocks.map(b => ({
+            id: uid(),
+            emoji: b.emoji || '✨',
+            title: String(b.title || '步驟').slice(0, 30),
+            minutes: Math.max(1, Math.min(300, Number(b.minutes) || 10)),
+            category: CAT_LABELS[b.category] ? b.category : 'prep',
+            enabled: b.enabled !== false
+          })),
+          customTemplates: Array.isArray(data.customTemplates) ? data.customTemplates : state.customTemplates,
+          soundEnabled: data.soundEnabled !== false
+        };
+        saveState();
+        renderAll();
+        showToast('設定檔匯入成功！');
+      } catch (err) {
+        showToast('匯入失敗：請確認是有效的 JSON 備份檔');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('startLiveBtn').addEventListener('click', startLiveMode);
+    $('stopLiveBtn').addEventListener('click', () => stopLiveMode(false));
+    $('completeStepBtn').addEventListener('click', () => advanceStep(false));
+    $('skipStepBtn').addEventListener('click', () => advanceStep(true));
+
+    $('add3MinBtn').addEventListener('click', () => {
+      if (!live.active) return;
+      const cur = live.queue[live.currentIndex];
+      if (!cur) return;
+      cur.minutes = Number(cur.minutes) + 3;
+      updateLiveTick();
+      showToast(`已幫「${cur.title}」臨時加時 3 分鐘（自動重算緩衝）`);
+    });
+
+    $('soundToggleBtn').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      $('soundToggleBtn').textContent = state.soundEnabled ? '🔔 提示音：開' : '🔕 提示音：關';
+      if (state.soundEnabled) playChime('step');
+    });
+
+    $('wakeLockBtn').addEventListener('click', toggleWakeLock);
+
+    function tickClock() {
+      const now = new Date();
+      $('liveClock').textContent = now.toLocaleTimeString('zh-TW', { hour12: false });
+      if (live.active) {
+        updateLiveTick();
+      } else {
+        updateStartCountdown();
+      }
+    }
+
+    // 切回分頁時立即同步真實時間並補回 Wake Lock
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        tickClock();
+      }
+    });
+
+    loadState();
+    renderAll();
+    tickClock();
+    setInterval(tickClock, 1000);
+  </script>
+</body>
+</html>

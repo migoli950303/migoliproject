@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070d26">
+  <title>極光聲景 × 霓虹編曲視覺艙｜SoundLab</title>
+  <meta name="description" content="純瀏覽器 Web Audio API 與 Canvas 打造：拖曳光球空間白噪音混音、本機麥克風環境自適應遮噪、16 步霓虹編曲機、4 種即時音訊視覺化主題與本機音檔同步播放。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="極光聲景 × 霓虹編曲視覺艙｜SoundLab">
+  <meta property="og:description" content="免安裝、免上傳音檔：結合空間白噪音光球混音、環境自適應防干擾、16 步 Lo-Fi／賽博編曲機與即時光譜視覺特效。">
+  <meta property="og:image" content="https://migoli950303.github.io/migoliproject/og.jpg">
+  <meta property="og:url" content="https://migoli950303.github.io/migoliproject/soundlab.html">
+  <meta property="og:locale" content="zh_TW">
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYRSBB2XY6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VYRSBB2XY6');
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050a1f;
+      --bg-deep: #030614;
+      --panel: rgba(11, 20, 52, .78);
+      --panel-soft: rgba(6, 12, 34, .65);
+      --line: rgba(115, 165, 255, .22);
+      --line-bright: rgba(0, 240, 200, .48);
+      --cyan: #00f0c8;
+      --blue: #4688ff;
+      --pink: #ff45d8;
+      --purple: #a86bff;
+      --amber: #ffb84d;
+      --danger: #ff5c7c;
+      --text: #f3f7ff;
+      --muted: #a4b5dc;
+      --shadow: 0 26px 80px rgba(0, 0, 0, .38);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(ellipse at 10% 8%, rgba(0, 240, 200, .14), transparent 36%),
+        radial-gradient(ellipse at 90% 18%, rgba(255, 69, 216, .13), transparent 38%),
+        radial-gradient(ellipse at 55% 92%, rgba(70, 136, 255, .16), transparent 40%),
+        var(--bg);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+
+    .page {
+      width: min(100% - 28px, 1180px);
+      margin: 0 auto;
+      padding: 24px 0 60px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(6, 14, 40, .75);
+      font-size: .82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .engine-pill.on {
+      border-color: rgba(0, 240, 200, .48);
+      color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 200, .14);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #67779e;
+    }
+
+    .engine-pill.on .status-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(.75); opacity: .45; }
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: .88rem;
+      transition: .2s;
+      white-space: nowrap;
+    }
+
+    .back:hover { color: #fff; border-color: var(--cyan); }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin: 12px 0 22px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      font-size: .76rem;
+      letter-spacing: .24em;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0 8px;
+      font-size: clamp(1.85rem, 5.2vw, 3.15rem);
+      line-height: 1.15;
+      background: linear-gradient(105deg, #fff, var(--cyan), var(--blue), var(--pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: clamp(16px, 3vw, 24px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      margin-bottom: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-sub {
+      margin: 2px 0 0;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-weight: 750;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: transform .14s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease, opacity .18s ease;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .btn-primary {
+      color: #041226;
+      background: linear-gradient(135deg, var(--cyan), #8effe9);
+      box-shadow: 0 8px 24px rgba(0, 240, 200, .24);
+    }
+
+    .btn-neon {
+      color: #fff;
+      background: linear-gradient(135deg, #c239ff, var(--pink));
+      box-shadow: 0 8px 24px rgba(255, 69, 216, .26);
+    }
+
+    .btn-secondary {
+      background: rgba(34, 62, 134, .75);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--cyan); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, .04);
+      border-color: var(--line);
+      color: var(--muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #fff;
+      border-color: rgba(0, 240, 200, .5);
+    }
+
+    .btn-ghost.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 240, 200, .12);
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: .8rem; border-radius: 10px; }
+
+    /* Visualizer Stage */
+    .stage-panel {
+      padding: 14px;
+      border-color: rgba(115, 165, 255, .32);
+      background: rgba(6, 11, 30, .88);
+    }
+
+    .vis-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 6.2;
+      min-height: 240px;
+      max-height: 440px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #030616;
+      border: 1px solid rgba(0, 240, 200, .25);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, .55);
+    }
+
+    .vis-wrap:fullscreen {
+      max-height: none;
+      aspect-ratio: auto;
+      height: 100vh;
+      border-radius: 0;
+      border: 0;
+    }
+
+    #visCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .vis-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .vis-overlay-top > * { pointer-events: auto; }
+
+    .vis-modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(4, 9, 28, .66);
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      backdrop-filter: blur(10px);
+    }
+
+    .mode-chip {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .mode-chip:hover { color: #fff; }
+    .mode-chip.active {
+      background: linear-gradient(120deg, var(--cyan), var(--blue));
+      color: #031124;
+    }
+
+    .vis-overlay-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .vis-overlay-bottom > * { pointer-events: auto; }
+
+    .vis-badge {
+      font-size: .76rem;
+      letter-spacing: .08em;
+      color: rgba(230, 244, 255, .82);
+      background: rgba(4, 9, 28, .6);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      backdrop-filter: blur(8px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Master Control Strip */
+    .master-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(8, 17, 46, .72);
+      border: 1px solid var(--line);
+    }
+
+    .master-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .slider-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    .slider-inline input[type="range"] {
+      width: 110px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .val-num {
+      min-width: 36px;
+      text-align: right;
+      color: var(--cyan);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: .82rem;
+    }
+
+    /* Two-column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Orb Spatial Mixer */
+    .orb-arena-wrap {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      border-radius: 18px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(0, 240, 200, .12), rgba(5, 11, 32, .94) 72%);
+      border: 1px solid rgba(0, 240, 200, .24);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .orb-arena-wrap:active { cursor: grabbing; }
+
+    #orbCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .orb-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .orb-card {
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      transition: border-color .2s;
+    }
+
+    .orb-card.active {
+      border-color: var(--orb-color, var(--cyan));
+    }
+
+    .orb-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      gap: 4px;
+    }
+
+    .orb-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orb-color, var(--cyan));
+      box-shadow: 0 0 8px var(--orb-color, var(--cyan));
+      margin-right: 5px;
+    }
+
+    .orb-card input[type="range"] {
+      width: 100%;
+      accent-color: var(--orb-color, var(--cyan));
+      cursor: pointer;
+    }
+
+    .orb-pan-label {
+      font-size: .72rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right column stack */
+    .side-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    /* Mic Adaptive Shield */
+    .mic-meter-box {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .07);
+      overflow: hidden;
+      margin: 12px 0;
+      border: 1px solid var(--line);
+    }
+
+    .mic-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--amber), var(--pink));
+      transition: width .07s linear;
+    }
+
+    .mic-threshold-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      background: #fff;
+      box-shadow: 0 0 8px #fff;
+      left: 45%;
+      pointer-events: none;
+    }
+
+    .shield-status {
+      font-size: .82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .shield-status strong { color: var(--cyan); }
+    .shield-status.triggered strong { color: var(--amber); }
+
+    .control-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .79rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #081232;
+      color: var(--text);
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus { border-color: var(--cyan); }
+
+    /* Local Audio Deck */
+    .audio-drop {
+      border: 1.5px dashed rgba(115, 165, 255, .42);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(5, 10, 30, .48);
+      transition: .2s;
+    }
+
+    .audio-drop.dragover {
+      border-color: var(--pink);
+      background: rgba(255, 69, 216, .08);
+    }
+
+    .track-name {
+      font-size: .84rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin: 8px 0 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .audio-controls input[type="range"] {
+      flex: 1;
+      accent-color: var(--pink);
+      cursor: pointer;
+    }
+
+    .audio-time {
+      font-size: .75rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 72px;
+      text-align: right;
+    }
+
+    /* Sequencer */
+    .seq-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    .seq-params {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .seq-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .seq-grid {
+      min-width: 740px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .seq-row {
+      display: grid;
+      grid-template-columns: 112px repeat(16, minmax(34px, 1fr));
+      gap: 5px;
+      align-items: center;
+    }
+
+    .seq-label {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(10, 19, 50, .95);
+      border: 1px solid var(--line);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+
+    .seq-label .t-name {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .seq-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .mute-mini {
+      border: 0;
+      background: rgba(255, 255, 255, .08);
+      color: var(--muted);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      font-size: .68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mute-mini.muted {
+      background: rgba(255, 92, 124, .3);
+      color: #ffb8c6;
+    }
+
+    .step-cell {
+      height: 36px;
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .035);
+      color: rgba(255, 255, 255, .6);
+      font-size: .7rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      transition: transform .08s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+
+    .step-cell.bar-start {
+      border-left: 2px solid rgba(115, 165, 255, .42);
+    }
+
+    .step-cell:hover {
+      border-color: rgba(255, 255, 255, .36);
+      background: rgba(255, 255, 255, .09);
+    }
+
+    .step-cell.on {
+      background: var(--track-color, var(--cyan));
+      color: #041022;
+      border-color: #fff;
+      box-shadow: 0 0 10px var(--track-color, var(--cyan));
+      box-shadow: 0 0 12px color-mix(in srgb, var(--track-color, var(--cyan)) 55%, transparent);
+    }
+
+    .step-cell.playhead {
+      outline: 2px solid #ffffff;
+      outline-offset: -1px;
+      transform: scale(1.06);
+      z-index: 1;
+    }
+
+    .seq-beat-nums {
+      font-size: .7rem;
+      color: #6f84b6;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .seq-beat-nums.bar { color: var(--cyan); font-weight: 800; }
+
+    /* Presets & Sleep Timer */
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preset-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      background: rgba(8, 17, 46, .8);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: .83rem;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .preset-pill:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 200, .12);
+    }
+
+    .preset-del {
+      display: inline-grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: rgba(255, 92, 124, .22);
+      color: #ffadc0;
+      font-size: .72rem;
+    }
+
+    .preset-del:hover { background: rgba(255, 92, 124, .5); color: #fff; }
+
+    .note {
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.7;
+      margin: 12px 2px 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 18, 52, .96);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: .86rem;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+      opacity: 0;
+      pointer-events: none;
+      transition: .24s ease;
+      z-index: 60;
+      max-width: calc(100vw - 30px);
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      text-align: center;
+      color: #778ab8;
+      font-size: .8rem;
+      padding-top: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .orb-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .page { width: min(100% - 18px, 1180px); padding-top: 16px; }
+      .brand img { width: 34px; height: 34px; }
+      .brand span { font-size: .9rem; }
+      .vis-wrap { aspect-ratio: 16 / 10; min-height: 220px; }
+      .orb-arena-wrap { height: 270px; }
+      .orb-sliders { grid-template-columns: 1fr 1fr; }
+      .control-grid-2 { grid-template-columns: 1fr; }
+      .master-bar { padding: 11px 12px; }
+      .slider-inline input[type="range"] { width: 88px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="brand" href="index.html" aria-label="返回個人網站首頁">
+        <img src="favicon.png" alt="">
+        <span>migoli 實驗室</span>
+      </a>
+      <div class="header-right">
+        <div class="engine-pill" id="enginePill">
+          <span class="status-dot"></span>
+          <span id="engineStatusText">點擊播放啟動音訊引擎</span>
+        </div>
+        <a class="back" href="index.html">← 回首頁</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">AUDIO × VISUAL FLAGSHIP LAB</div>
+      <h1>極光聲景 × 霓虹編曲視覺艙</h1>
+      <p>純瀏覽器 Web Audio API 即時合成：拖曳光球調配空間白噪音、開啟環境自適應防干擾護盾、在 16 步霓虹編曲機疊出專屬 Lo-Fi 節奏，或載入自己的音樂同步驅動即時視覺特效。</p>
+    </section>
+
+    <!-- 即時視覺化主舞台 -->
+    <section class="panel stage-panel" aria-label="即時音訊視覺化主舞台">
+      <div class="vis-wrap" id="visWrap">
+        <canvas id="visCanvas"></canvas>
+
+        <div class="vis-overlay-top">
+          <div class="vis-modes" role="tablist" aria-label="視覺化主題">
+            <button type="button" class="mode-chip active" data-vis-mode="aurora">極光波浪</button>
+            <button type="button" class="mode-chip" data-vis-mode="halo">霓虹圓環</button>
+            <button type="button" class="mode-chip" data-vis-mode="particles">律動粒子</button>
+            <button type="button" class="mode-chip" data-vis-mode="synthgrid">賽博山脈</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="fullscreenBtn" style="background:rgba(4,9,28,.65);">⛶ 全螢幕</button>
+          </div>
+        </div>
+
+        <div class="vis-overlay-bottom">
+          <span class="vis-badge" id="visInfoBadge">IDLE · 待機極光</span>
+          <span class="vis-badge" id="timerBadge" style="display:none;">⏳ 倒數 25:00</span>
+        </div>
+      </div>
+
+      <!-- 總控列 -->
+      <div class="master-bar">
+        <div class="master-group">
+          <button type="button" class="btn btn-primary" id="masterPowerBtn">🔊 啟動總音訊</button>
+          <button type="button" class="btn btn-neon" id="quickSeqPlayBtn">▶ 播放編曲</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="muteAllBtn">🔇 靜音</button>
+        </div>
+
+        <div class="master-group">
+          <label class="slider-inline" for="masterVol">
+            <span>總音量</span>
+            <input id="masterVol" type="range" min="0" max="100" value="78">
+            <span class="val-num" id="masterVolVal">78%</span>
+          </label>
+
+          <label class="slider-inline" for="sleepTimerSelect">
+            <span>⏳ 淡出計時</span>
+            <select id="sleepTimerSelect" style="width:auto; padding:5px 9px; font-size:.82rem;">
+              <option value="0">關閉</option>
+              <option value="15">15 分鐘</option>
+              <option value="25">25 分 (番茄鐘)</option>
+              <option value="45">45 分鐘</option>
+              <option value="60">60 分鐘</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 雙欄工作區：左側光球空間混音、右側環境防干擾 + 本機音樂 -->
+    <div class="workspace-grid">
+      <!-- 空間光球白噪音混音 -->
+      <section class="panel" aria-label="聲景光球空間混音器">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">🫧 聲景光球空間混音</h2>
+            <p class="panel-sub">往中心拖曳音量更大，往左右拖曳調整耳機立體聲方位（L / R）</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="resetOrbsBtn">重設位置</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearOrbsBtn">全關環境音</button>
+          </div>
+        </div>
+
+        <div class="orb-arena-wrap">
+          <canvas id="orbCanvas"></canvas>
+        </div>
+
+        <div class="orb-sliders" id="orbSliders"></div>
+      </section>
+
+      <!-- 右欄：麥克風遮噪 + 本機音檔 -->
+      <div class="side-stack">
+        <!-- 環境自適應遮噪 -->
+        <section class="panel" aria-label="本機麥克風環境自適應遮噪">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">🛡️ 環境自適應遮噪</h2>
+              <p class="panel-sub">純本機偵測分貝（絕不錄音上傳），周圍變吵自動平滑拉高棕噪音</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="micToggleBtn">🎙️ 開啟偵測</button>
+          </div>
+
+          <div class="shield-status" id="shieldStatus">
+            <span>狀態：<strong id="micStateLabel">尚未開啟</strong></span>
+            <span id="micBoostReadout">自動補償：+0%</span>
+          </div>
+
+          <div class="mic-meter-box" aria-label="環境音量計量條">
+            <div class="mic-fill" id="micFill"></div>
+            <div class="mic-threshold-line" id="micThresholdLine"></div>
+          </div>
+
+          <div class="control-grid-2">
+            <div class="field">
+              <label for="micThreshold"><span>觸發門檻（白線）</span><span id="micThresholdVal">42%</span></label>
+              <input id="micThreshold" type="range" min="10" max="90" value="42">
+            </div>
+            <div class="field">
+              <label for="micBoost"><span>最大補償強度</span><span id="micBoostVal">55%</span></label>
+              <input id="micBoost" type="range" min="10" max="100" value="55">
+            </div>
+          </div>
+        </section>
+
+        <!-- 本機音檔同步播放 -->
+        <section class="panel" aria-label="本機音樂視覺同步播放器">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">💿 載入本機音樂</h2>
+              <p class="panel-sub">MP3 / WAV / OGG 在瀏覽器本機解碼，直接驅動上方 4 種視覺特效</p>
+            </div>
+          </div>
+
+          <div class="audio-drop" id="audioDrop">
+            <input id="audioFileInput" type="file" accept="audio/*" style="display:none;">
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="chooseAudioBtn">選擇音訊檔案</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="clearAudioBtn" disabled>移除</button>
+            </div>
+            <div class="track-name" id="trackName">尚未載入音檔（可拖曳 MP3/WAV 到這裡）</div>
+
+            <div class="audio-controls">
+              <button type="button" class="btn btn-ghost btn-sm" id="localPlayBtn" disabled>▶</button>
+              <input id="localSeek" type="range" min="0" max="100" value="0" disabled>
+              <span class="audio-time" id="localTime">0:00 / 0:00</span>
+            </div>
+
+            <div class="control-grid-2" style="margin-top:10px; align-items:center;">
+              <div class="field">
+                <label for="localVol"><span>音樂音量</span><span id="localVolVal">80%</span></label>
+                <input id="localVol" type="range" min="0" max="100" value="80">
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm active" id="localLoopBtn" style="margin-top:14px;">🔁 單曲循環：開</button>
+            </div>
+          </div>
+          <audio id="localAudio" crossorigin="anonymous" loop style="display:none;"></audio>
+        </section>
+      </div>
+    </div>
+
+    <!-- 16 步霓虹編曲機 -->
+    <section class="panel" aria-label="16 步霓虹合成器編曲機">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">🎹 16 步霓虹合成器編曲機</h2>
+          <p class="panel-sub">已鎖定和諧音階怎麼點都好聽！點擊亮起音符，切換「換音模式」或按右鍵可改變旋律音高</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="patternModeBtn">模式：開關節拍</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="diceBtn">🎲 隨機靈感</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearSeqBtn">清空軌道</button>
+        </div>
+      </div>
+
+      <div class="seq-toolbar">
+        <button type="button" class="btn btn-neon btn-sm" id="seqPlayBtn">▶ 播放編曲</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-beat-preset="lofi">Lo-Fi 讀書</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-beat-preset="synthwave">賽博脈衝</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-beat-preset="minimal">雨夜極簡</button>
+        <span style="margin-left:auto; font-size:.78rem; color:var(--muted);">快捷鍵：空白鍵播放／暫停</span>
+      </div>
+
+      <div class="seq-params">
+        <div class="field">
+          <label for="bpmSlider"><span>BPM 速度</span><span id="bpmVal">84 BPM</span></label>
+          <input id="bpmSlider" type="range" min="60" max="160" value="84">
+        </div>
+        <div class="field">
+          <label for="swingSlider"><span>Lo-Fi 搖擺感</span><span id="swingVal">16%</span></label>
+          <input id="swingSlider" type="range" min="0" max="38" value="16">
+        </div>
+        <div class="field">
+          <label for="filterSlider"><span>暖度濾波</span><span id="filterVal">2600 Hz</span></label>
+          <input id="filterSlider" type="range" min="250" max="9000" value="2600">
+        </div>
+        <div class="field">
+          <label for="reverbSlider"><span>空間殘響</span><span id="reverbVal">38%</span></label>
+          <input id="reverbSlider" type="range" min="0" max="100" value="38">
+        </div>
+        <div class="field">
+          <label for="seqVolSlider"><span>編曲總音量</span><span id="seqVolVal">68%</span></label>
+          <input id="seqVolSlider" type="range" min="0" max="100" value="68">
+        </div>
+        <div class="field">
+          <label for="scaleSelect"><span>和諧音階</span></label>
+          <select id="scaleSelect">
+            <option value="cm_pent">Lo-Fi 小調五聲 (Cm)</option>
+            <option value="f_maj7">夢幻大調 (Fmaj7)</option>
+            <option value="a_min">霓虹賽博 (Am)</option>
+            <option value="d_dorian">夜雨日系 (D Dorian)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="waveSelect"><span>主旋律音色</span></label>
+          <select id="waveSelect">
+            <option value="triangle">復古三角波</option>
+            <option value="sine">柔和正弦波</option>
+            <option value="sawtooth">賽博鋸齒波</option>
+            <option value="square">8-bit 方波</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="seq-scroll">
+        <div class="seq-grid" id="seqGrid"></div>
+      </div>
+    </section>
+
+    <!-- 場景預設與存檔管理 -->
+    <section class="panel" aria-label="場景預設與存檔管理">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">💾 場景預設與備份</h2>
+          <p class="panel-sub">同時保存光球位置、編曲節奏、音色濾波與視覺主題到本機瀏覽器</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" id="savePresetBtn">＋ 另存目前場景</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportPresetBtn">↓ 匯出 JSON</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="importPresetBtn">↑ 匯入 JSON</button>
+          <input id="importPresetInput" type="file" accept="application/json" style="display:none;">
+        </div>
+      </div>
+
+      <div class="presets-row" id="presetsRow"></div>
+      <p class="note">
+        隱私與效能說明：所有噪音合成、鼓組與合成器音色皆透過瀏覽器原生 Web Audio API 即時運算，沒有任何外部音檔依賴；開啟麥克風自適應遮噪時僅讀取即時音量數值，不會進行錄音或上傳。
+      </p>
+    </section>
+
+    <footer>純前端 Web Audio API + Canvas 2D 即時合成 · 資料僅存於本機 localStorage</footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'migoli_soundlab_v1';
+    const $ = id => document.getElementById(id);
+
+    /* ================= 常量定義 ================= */
+    const ORB_DEFS = [
+      { key: 'rain',  name: '雨聲',   color: '#4cc9f0', defaultVol: 0.55, defaultPan: -0.25 },
+      { key: 'brown', name: '棕噪音', color: '#ff9f43', defaultVol: 0.35, defaultPan:  0.00 },
+      { key: 'pink',  name: '粉噪音', color: '#ff63c3', defaultVol: 0.00, defaultPan:  0.42 },
+      { key: 'wind',  name: '微風',   color: '#00f0c8', defaultVol: 0.22, defaultPan:  0.30 },
+      { key: 'fire',  name: '營火',   color: '#ff5f6d', defaultVol: 0.00, defaultPan: -0.50 },
+      { key: 'drone', name: '深海',   color: '#9d7bff', defaultVol: 0.28, defaultPan:  0.00 }
+    ];
+
+    const TRACK_DEFS = [
+      { key: 'kick',  name: 'KICK',  color: '#ff45d8', type: 'drum' },
+      { key: 'snare', name: 'SNARE', color: '#ff9f43', type: 'drum' },
+      { key: 'hat',   name: 'HAT',   color: '#00f0c8', type: 'drum' },
+      { key: 'bass',  name: 'BASS',  color: '#5b8cff', type: 'melodic' },
+      { key: 'pad',   name: 'CHORD', color: '#a86bff', type: 'melodic' },
+      { key: 'lead',  name: 'LEAD',  color: '#73ffe4', type: 'melodic' }
+    ];
+
+    // 頻率（Hz）：5 個音級 (0=關閉, 1..5=音階度數)
+    const SCALES = {
+      cm_pent: {
+        bass: [65.41, 77.78, 87.31, 98.00, 116.54],     // C2 Eb2 F2 G2 Bb2
+        pad:  [130.81, 155.56, 196.00, 233.08, 261.63], // Cm7 tones
+        lead: [261.63, 311.13, 349.23, 392.00, 466.16]  // C4..Bb4
+      },
+      f_maj7: {
+        bass: [87.31, 98.00, 110.00, 130.81, 146.83],
+        pad:  [174.61, 220.00, 261.63, 329.63, 349.23],
+        lead: [349.23, 392.00, 440.00, 523.25, 659.25]
+      },
+      a_min: {
+        bass: [55.00, 65.41, 73.42, 82.41, 98.00],
+        pad:  [110.00, 130.81, 164.81, 196.00, 220.00],
+        lead: [220.00, 261.63, 329.63, 392.00, 440.00]
+      },
+      d_dorian: {
+        bass: [73.42, 87.31, 98.00, 110.00, 130.81],
+        pad:  [146.83, 174.61, 220.00, 261.63, 293.66],
+        lead: [293.66, 329.63, 349.23, 440.00, 523.25]
+      }
+    };
+
+    const NOTE_TAGS = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
+
+    const BEAT_PRESETS = {
+      lofi: {
+        bpm: 84, swing: 16, filter: 2400, reverb: 42, scale: 'cm_pent', wave: 'triangle',
+        steps: {
+          kick:  [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+          snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+          bass:  [1,0,0,0, 0,0,1,0, 3,0,0,0, 0,0,4,0],
+          pad:   [1,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+          lead:  [0,0,3,0, 0,2,0,0, 0,0,5,0, 0,4,0,1]
+        }
+      },
+      synthwave: {
+        bpm: 112, swing: 4, filter: 5200, reverb: 36, scale: 'a_min', wave: 'sawtooth',
+        steps: {
+          kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+          snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+          hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
+          bass:  [1,0,1,0, 1,0,1,0, 3,0,3,0, 4,0,5,0],
+          pad:   [1,0,0,0, 0,0,0,0, 4,0,0,0, 0,0,0,0],
+          lead:  [5,0,4,0, 3,0,2,0, 1,0,3,0, 4,0,5,0]
+        }
+      },
+      minimal: {
+        bpm: 72, swing: 12, filter: 1600, reverb: 62, scale: 'd_dorian', wave: 'sine',
+        steps: {
+          kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+          snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+          hat:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+          bass:  [1,0,0,0, 0,0,0,0, 4,0,0,0, 0,0,0,0],
+          pad:   [1,0,0,0, 0,0,0,0, 0,0,0,0, 3,0,0,0],
+          lead:  [0,0,0,5, 0,0,3,0, 0,0,0,2, 0,0,0,1]
+        }
+      }
+    };
+
+    const BUILTIN_SCENES = [
+      {
+        id: 'scene_rain_study',
+        name: '🌧️ 雨夜趕作業',
+        builtin: true,
+        visMode: 'aurora',
+        orbs: {
+          rain: { vol: 0.65, pan: -0.25 }, brown: { vol: 0.42, pan: 0 },
+          pink: { vol: 0, pan: 0.4 }, wind: { vol: 0.18, pan: 0.3 },
+          fire: { vol: 0, pan: -0.5 }, drone: { vol: 0.25, pan: 0 }
+        },
+        seq: JSON.parse(JSON.stringify(BEAT_PRESETS.lofi)),
+        autoPlaySeq: true
+      },
+      {
+        id: 'scene_cafe',
+        name: '☕ 暖系專注遮噪',
+        builtin: true,
+        visMode: 'particles',
+        orbs: {
+          rain: { vol: 0.30, pan: 0.3 }, brown: { vol: 0.58, pan: 0 },
+          pink: { vol: 0.25, pan: -0.35 }, wind: { vol: 0.15, pan: 0.1 },
+          fire: { vol: 0.38, pan: -0.2 }, drone: { vol: 0, pan: 0 }
+        },
+        seq: JSON.parse(JSON.stringify(BEAT_PRESETS.minimal)),
+        autoPlaySeq: false
+      },
+      {
+        id: 'scene_neon',
+        name: '🌌 霓虹夜行',
+        builtin: true,
+        visMode: 'synthgrid',
+        orbs: {
+          rain: { vol: 0.18, pan: -0.5 }, brown: { vol: 0.15, pan: 0 },
+          pink: { vol: 0, pan: 0.4 }, wind: { vol: 0.32, pan: 0.4 },
+          fire: { vol: 0, pan: -0.5 }, drone: { vol: 0.52, pan: 0 }
+        },
+        seq: JSON.parse(JSON.stringify(BEAT_PRESETS.synthwave)),
+        autoPlaySeq: true
+      },
+      {
+        id: 'scene_silent',
+        name: '🔇 全部靜音歸零',
+        builtin: true,
+        visMode: 'aurora',
+        orbs: {
+          rain: { vol: 0, pan: -0.25 }, brown: { vol: 0, pan: 0 },
+          pink: { vol: 0, pan: 0.42 }, wind: { vol: 0, pan: 0.3 },
+          fire: { vol: 0, pan: -0.5 }, drone: { vol: 0, pan: 0 }
+        },
+        seq: null,
+        autoPlaySeq: false
+      }
+    ];
+
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+    function createEmptySteps() {
+      const obj = {};
+      TRACK_DEFS.forEach(t => { obj[t.key] = Array(16).fill(0); });
+      return obj;
+    }
+
+    /* ================= 應用狀態 ================= */
+    let state = {
+      masterVol: 0.78,
+      visMode: 'aurora',
+      orbs: {},
+      seq: clone(BEAT_PRESETS.lofi),
+      seqVol: 0.68,
+      mutedTracks: {},
+      micThreshold: 42,
+      micBoost: 55,
+      customPresets: []
+    };
+
+    ORB_DEFS.forEach(d => {
+      state.orbs[d.key] = { vol: d.defaultVol, pan: d.defaultPan };
+    });
+
+    let pitchEditMode = false;
+    let isMutedAll = false;
+    let seqPlaying = false;
+    let currentStep = 0;
+    let nextNoteTime = 0;
+    let seqTimerId = null;
+    let lastVisualStep = -1;
+
+    // Web Audio References
+    let audioCtx = null;
+    let audioStarted = false;
+    let masterGain = null;
+    let masterCompressor = null;
+    let analyser = null;
+    let orbSubmix = null;
+    let seqBus = null;
+    let seqFilter = null;
+    let seqDryGain = null;
+    let seqWetGain = null;
+    let reverbNode = null;
+    let orbNodes = {};
+    let noiseBuffers = {};
+
+    // Mic Shield
+    let micActive = false;
+    let micStream = null;
+    let micAnalyser = null;
+    let micDataArray = null;
+    let currentAdaptiveBoost = 0;
+
+    // Local Audio
+    let localAudioSource = null;
+    let localAudioGain = null;
+    let localAudioUrl = null;
+
+    // Sleep timer
+    let sleepEndMs = 0;
+    let sleepInterval = null;
+    let savedVolBeforeFade = 0.78;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    /* ================= 本機存取 ================= */
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.masterVol === 'number') state.masterVol = parsed.masterVol;
+        if (parsed.visMode) state.visMode = parsed.visMode;
+        if (parsed.orbs) {
+          ORB_DEFS.forEach(d => {
+            if (parsed.orbs[d.key]) {
+              state.orbs[d.key] = {
+                vol: clamp(Number(parsed.orbs[d.key].vol) || 0, 0, 1),
+                pan: clamp(Number(parsed.orbs[d.key].pan) || 0, -1, 1)
+              };
+            }
+          });
+        }
+        if (parsed.seq && parsed.seq.steps) state.seq = parsed.seq;
+        if (typeof parsed.seqVol === 'number') state.seqVol = parsed.seqVol;
+        if (typeof parsed.micThreshold === 'number') state.micThreshold = parsed.micThreshold;
+        if (typeof parsed.micBoost === 'number') state.micBoost = parsed.micBoost;
+        if (Array.isArray(parsed.customPresets)) state.customPresets = parsed.customPresets;
+      } catch (e) {
+        console.warn('無法載入本機設定', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('無法儲存本機設定', e);
+      }
+    }
+
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+    /* ================= Web Audio 核心初始化 ================= */
+    function createNoiseBuffer(type) {
+      const sr = audioCtx.sampleRate;
+      const len = sr * 3;
+      const buf = audioCtx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+
+      if (type === 'white') {
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      } else if (type === 'pink') {
+        let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856;
+          b4 = 0.55000 * b4 + w * 0.5329522;
+          b5 = -0.7616 * b5 - w * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.085;
+          b6 = w * 0.115926;
+        }
+      } else if (type === 'brown') {
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = last * 3.2;
+        }
+      } else if (type === 'rain_tex') {
+        // 細雨底噪 + 隨機雨滴脈衝
+        let b0=0, b1=0, b2=0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.03;
+          b1 = 0.985 * b1 + w * 0.04;
+          b2 = 0.950 * b2 + w * 0.06;
+          let drop = 0;
+          if (Math.random() < 0.00055) drop = (Math.random() * 0.9 + 0.25) * (Math.random() > 0.5 ? 1 : -1);
+          data[i] = clamp((b0 + b1 + b2) * 0.7 + drop * 0.35, -1, 1);
+        }
+      } else if (type === 'fire_crackle') {
+        for (let i = 0; i < len; i++) {
+          let pop = 0;
+          const r = Math.random();
+          if (r < 0.00045) pop = (Math.random() * 2 - 1) * 0.9;
+          else if (r < 0.0018) pop = (Math.random() * 2 - 1) * 0.22;
+          data[i] = pop;
+        }
+      }
+      return buf;
+    }
+
+    function createImpulseResponse(duration = 2.4, decay = 2.6) {
+      const sr = audioCtx.sampleRate;
+      const len = Math.floor(sr * duration);
+      const impulse = audioCtx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = impulse.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+      }
+      return impulse;
+    }
+
+    function createPanner() {
+      if (audioCtx.createStereoPanner) return audioCtx.createStereoPanner();
+      const dummy = audioCtx.createGain();
+      dummy.pan = { setTargetAtTime: () => {}, value: 0 };
+      return dummy;
+    }
+
+    function initAudioEngine() {
+      if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        showToast('你的瀏覽器不支援 Web Audio API');
+        return;
+      }
+
+      audioCtx = new AC();
+
+      // Master chain: Submix -> Compressor -> MasterGain -> Analyser -> Destination
+      masterCompressor = audioCtx.createDynamicsCompressor();
+      masterCompressor.threshold.value = -12;
+      masterCompressor.knee.value = 18;
+      masterCompressor.ratio.value = 4;
+      masterCompressor.attack.value = 0.01;
+      masterCompressor.release.value = 0.2;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = isMutedAll ? 0 : state.masterVol;
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.82;
+
+      masterCompressor.connect(masterGain);
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      // Ambient Orbs Submix
+      orbSubmix = audioCtx.createGain();
+      orbSubmix.gain.value = 0.92;
+      orbSubmix.connect(masterCompressor);
+
+      // Sequencer Submix + Filter + Reverb
+      seqBus = audioCtx.createGain();
+      seqBus.gain.value = state.seqVol;
+
+      seqFilter = audioCtx.createBiquadFilter();
+      seqFilter.type = 'lowpass';
+      seqFilter.frequency.value = state.seq.filter || 2600;
+      seqFilter.Q.value = 0.8;
+
+      reverbNode = audioCtx.createConvolver();
+      reverbNode.buffer = createImpulseResponse(2.5, 2.8);
+
+      seqDryGain = audioCtx.createGain();
+      seqWetGain = audioCtx.createGain();
+      updateReverbMix();
+
+      seqBus.connect(seqFilter);
+      seqFilter.connect(seqDryGain);
+      seqFilter.connect(reverbNode);
+      reverbNode.connect(seqWetGain);
+      seqDryGain.connect(masterCompressor);
+      seqWetGain.connect(masterCompressor);
+
+      // Build reusable noise buffers
+      noiseBuffers.white = createNoiseBuffer('white');
+      noiseBuffers.pink = createNoiseBuffer('pink');
+      noiseBuffers.brown = createNoiseBuffer('brown');
+      noiseBuffers.rain_tex = createNoiseBuffer('rain_tex');
+      noiseBuffers.fire_crackle = createNoiseBuffer('fire_crackle');
+
+      buildAmbientOrbs();
+
+      // Connect local audio element if already loaded
+      if (!localAudioSource) {
+        localAudioGain = audioCtx.createGain();
+        localAudioGain.gain.value = Number($('localVol').value) / 100;
+        localAudioSource = audioCtx.createMediaElementSource($('localAudio'));
+        localAudioSource.connect(localAudioGain);
+        localAudioGain.connect(masterCompressor);
+      }
+
+      audioStarted = true;
+      updateEngineUI();
+      showToast('音訊引擎已啟動！拖曳光球或按播放編曲試聽');
+    }
+
+    function buildAmbientOrbs() {
+      ORB_DEFS.forEach(def => {
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0;
+        const panner = createPanner();
+        gain.connect(panner);
+        panner.connect(orbSubmix);
+
+        if (def.key === 'rain') {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffers.rain_tex;
+          src.loop = true;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 260;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 4600;
+          src.connect(hp);
+          hp.connect(lp);
+          lp.connect(gain);
+          src.start();
+        } else if (def.key === 'brown') {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffers.brown;
+          src.loop = true;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 680;
+          src.connect(lp);
+          lp.connect(gain);
+          src.start();
+        } else if (def.key === 'pink') {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffers.pink;
+          src.loop = true;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2400;
+          src.connect(lp);
+          lp.connect(gain);
+          src.start();
+        } else if (def.key === 'wind') {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuffers.pink;
+          src.loop = true;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 460;
+          bp.Q.value = 1.6;
+          // LFO slowly modulates wind gust
+          const lfo = audioCtx.createOscillator();
+          lfo.frequency.value = 0.14;
+          const lfoGain = audioCtx.createGain();
+          lfoGain.gain.value = 220;
+          lfo.connect(lfoGain);
+          lfoGain.connect(bp.frequency);
+          src.connect(bp);
+          bp.connect(gain);
+          src.start();
+          lfo.start();
+        } else if (def.key === 'fire') {
+          // Warm rumble
+          const rumble = audioCtx.createBufferSource();
+          rumble.buffer = noiseBuffers.brown;
+          rumble.loop = true;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 340;
+          const rGain = audioCtx.createGain();
+          rGain.gain.value = 0.7;
+          rumble.connect(lp); lp.connect(rGain); rGain.connect(gain);
+          rumble.start();
+          // Crackle pops
+          const crackle = audioCtx.createBufferSource();
+          crackle.buffer = noiseBuffers.fire_crackle;
+          crackle.loop = true;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'bandpass';
+          hp.frequency.value = 2800;
+          hp.Q.value = 0.9;
+          const cGain = audioCtx.createGain();
+          cGain.gain.value = 0.95;
+          crackle.connect(hp); hp.connect(cGain); cGain.connect(gain);
+          crackle.start();
+        } else if (def.key === 'drone') {
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 340;
+          const lfo = audioCtx.createOscillator();
+          lfo.frequency.value = 0.08;
+          const lfoG = audioCtx.createGain();
+          lfoG.gain.value = 110;
+          lfo.connect(lfoG);
+          lfoG.connect(lp.frequency);
+          lp.connect(gain);
+
+          [
+            { freq: 55.0, type: 'sine', vol: 0.28 },
+            { freq: 82.41, type: 'triangle', vol: 0.14 },
+            { freq: 110.35, type: 'sine', vol: 0.11 }
+          ].forEach(cfg => {
+            const osc = audioCtx.createOscillator();
+            osc.type = cfg.type;
+            osc.frequency.value = cfg.freq;
+            const g = audioCtx.createGain();
+            g.gain.value = cfg.vol;
+            osc.connect(g);
+            g.connect(lp);
+            osc.start();
+          });
+          lfo.start();
+        }
+
+        orbNodes[def.key] = { gain, panner };
+      });
+      syncOrbAudio();
+    }
+
+    function syncOrbAudio() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      ORB_DEFS.forEach(def => {
+        const node = orbNodes[def.key];
+        if (!node) return;
+        const st = state.orbs[def.key];
+        let targetVol = st.vol;
+        if (def.key === 'brown') {
+          targetVol = clamp(targetVol + currentAdaptiveBoost, 0, 1);
+        }
+        // Subtle gentle scaling curve for nicer dynamic feel
+        const shaped = Math.pow(targetVol, 1.35) * 0.85;
+        node.gain.gain.setTargetAtTime(shaped, now, def.key === 'brown' ? 0.12 : 0.05);
+        if (node.panner && node.panner.pan) {
+          node.panner.pan.setTargetAtTime(st.pan, now, 0.05);
+        }
+      });
+    }
+
+    function updateReverbMix() {
+      if (!seqDryGain || !seqWetGain) return;
+      const wet = clamp((state.seq.reverb || 0) / 100, 0, 1);
+      seqDryGain.gain.value = 1 - wet * 0.35;
+      seqWetGain.gain.value = wet * 0.82;
+    }
+
+    function updateEngineUI() {
+      const pill = $('enginePill');
+      if (audioStarted && audioCtx && audioCtx.state === 'running') {
+        pill.classList.add('on');
+        $('engineStatusText').textContent = isMutedAll ? '已靜音（引擎待命）' : '音訊引擎運行中';
+        $('masterPowerBtn').textContent = isMutedAll ? '🔊 恢復聲音' : '⚡ 引擎已啟動';
+      } else {
+        pill.classList.remove('on');
+        $('engineStatusText').textContent = '點擊啟動音訊引擎';
+        $('masterPowerBtn').textContent = '🔊 啟動總音訊';
+      }
+    }
+
+    /* ================= 16 步霓虹編曲機（Lookahead Scheduler） ================= */
+    function playDrum(key, time, stepIdx) {
+      if (key === 'kick') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(145, time);
+        osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
+        g.gain.setValueAtTime(0.95, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+        osc.connect(g); g.connect(seqBus);
+        osc.start(time); osc.stop(time + 0.3);
+      } else if (key === 'snare') {
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffers.white;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1600, time);
+        bp.Q.value = 0.8;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.45, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+        src.connect(bp); bp.connect(g); g.connect(seqBus);
+        src.start(time); src.stop(time + 0.18);
+
+        const body = audioCtx.createOscillator();
+        const bg = audioCtx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(195, time);
+        body.frequency.exponentialRampToValueAtTime(110, time + 0.08);
+        bg.gain.setValueAtTime(0.32, time);
+        bg.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+        body.connect(bg); bg.connect(seqBus);
+        body.start(time); body.stop(time + 0.12);
+      } else if (key === 'hat') {
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffers.white;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(6800, time);
+        const g = audioCtx.createGain();
+        const accent = (stepIdx % 4 === 2) ? 0.22 : 0.13;
+        g.gain.setValueAtTime(accent, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+        src.connect(hp); hp.connect(g); g.connect(seqBus);
+        src.start(time); src.stop(time + 0.065);
+      }
+    }
+
+    function playSynth(key, degree, time) {
+      const scale = SCALES[state.seq.scale] || SCALES.cm_pent;
+      const freqs = scale[key];
+      const baseFreq = freqs[clamp(degree - 1, 0, freqs.length - 1)];
+
+      if (key === 'bass') {
+        const osc = audioCtx.createOscillator();
+        const sub = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const lp = audioCtx.createBiquadFilter();
+        osc.type = 'sawtooth';
+        sub.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, time);
+        sub.frequency.setValueAtTime(baseFreq, time);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(420, time);
+        lp.frequency.exponentialRampToValueAtTime(160, time + 0.28);
+        g.gain.setValueAtTime(0.001, time);
+        g.gain.linearRampToValueAtTime(0.32, time + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.34);
+        osc.connect(lp); sub.connect(lp); lp.connect(g); g.connect(seqBus);
+        osc.start(time); sub.start(time);
+        osc.stop(time + 0.36); sub.stop(time + 0.36);
+      } else if (key === 'pad') {
+        // Warm 3-note chord shimmer
+        const ratios = [1, 1.1892, 1.4983];
+        ratios.forEach((ratio, idx) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = idx === 2 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * ratio, time);
+          osc.detune.value = (idx - 1) * 5;
+          g.gain.setValueAtTime(0.001, time);
+          g.gain.linearRampToValueAtTime(0.085, time + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 1.15);
+          osc.connect(g); g.connect(seqBus);
+          osc.start(time); osc.stop(time + 1.2);
+        });
+      } else if (key === 'lead') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = state.seq.wave || 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, time);
+        g.gain.setValueAtTime(0.001, time);
+        g.gain.linearRampToValueAtTime(state.seq.wave === 'sawtooth' || state.seq.wave === 'square' ? 0.1 : 0.18, time + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.42);
+        osc.connect(g); g.connect(seqBus);
+        osc.start(time); osc.stop(time + 0.45);
+      }
+    }
+
+    function scheduleStep(stepIdx, time) {
+      TRACK_DEFS.forEach(t => {
+        if (state.mutedTracks[t.key]) return;
+        const val = state.seq.steps[t.key]?.[stepIdx] || 0;
+        if (val <= 0) return;
+        if (t.type === 'drum') playDrum(t.key, time, stepIdx);
+        else playSynth(t.key, val, time);
+      });
+    }
+
+    function schedulerLoop() {
+      const lookahead = 0.12;
+      if (nextNoteTime < audioCtx.currentTime - 0.1) {
+        nextNoteTime = audioCtx.currentTime + 0.04;
+      }
+      while (nextNoteTime < audioCtx.currentTime + lookahead) {
+        const step = currentStep;
+        scheduleStep(step, nextNoteTime);
+        const visualTime = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+        setTimeout(() => highlightPlayhead(step), visualTime);
+
+        const secondsPer16th = 60.0 / (state.seq.bpm || 84) / 4;
+        const swingAmt = (state.seq.swing || 0) / 100;
+        const factor = (step % 2 === 0) ? (1 + swingAmt) : (1 - swingAmt);
+        nextNoteTime += secondsPer16th * factor;
+        currentStep = (currentStep + 1) % 16;
+      }
+    }
+
+    function highlightPlayhead(step) {
+      if (!seqPlaying) return;
+      if (lastVisualStep >= 0) {
+        document.querySelectorAll(`.step-cell[data-step="${lastVisualStep}"]`).forEach(el => el.classList.remove('playhead'));
+      }
+      document.querySelectorAll(`.step-cell[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
+      lastVisualStep = step;
+    }
+
+    function toggleSequencer(forceState) {
+      const target = typeof forceState === 'boolean' ? forceState : !seqPlaying;
+      if (target) {
+        initAudioEngine();
+        if (isMutedAll) {
+          isMutedAll = false;
+          masterGain.gain.setTargetAtTime(state.masterVol, audioCtx.currentTime, 0.04);
+          updateEngineUI();
+        }
+        seqPlaying = true;
+        currentStep = 0;
+        nextNoteTime = audioCtx.currentTime + 0.04;
+        clearInterval(seqTimerId);
+        seqTimerId = setInterval(schedulerLoop, 25);
+        $('seqPlayBtn').textContent = '⏸ 暫停編曲';
+        $('quickSeqPlayBtn').textContent = '⏸ 暫停編曲';
+      } else {
+        seqPlaying = false;
+        clearInterval(seqTimerId);
+        seqTimerId = null;
+        document.querySelectorAll('.step-cell.playhead').forEach(el => el.classList.remove('playhead'));
+        lastVisualStep = -1;
+        $('seqPlayBtn').textContent = '▶ 播放編曲';
+        $('quickSeqPlayBtn').textContent = '▶ 播放編曲';
+      }
+    }
+
+    /* ================= 空間光球 Canvas ================= */
+    const orbCanvas = $('orbCanvas');
+    const orbCtx = orbCanvas.getContext('2d');
+    let draggingOrbKey = null;
+
+    function resizeOrbCanvas() {
+      const rect = orbCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      orbCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      orbCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      orbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 記住每顆球在畫布上的實際拖曳座標（正規化 0..1），拖曳時最直覺不跳位
+    let orbPosNorm = {};
+    function initOrbPositionsFromState() {
+      const baseAnglesDeg = {
+        rain: -145,
+        brown: -90,
+        pink: -35,
+        wind: 35,
+        drone: 90,
+        fire: 145
+      };
+      ORB_DEFS.forEach((d, i) => {
+        const rad = ((baseAnglesDeg[d.key] !== undefined ? baseAnglesDeg[d.key] : (i * 60 - 90)) * Math.PI) / 180;
+        const st = state.orbs[d.key];
+        const dist = 0.19 + (1 - st.vol) * 0.21;
+        orbPosNorm[d.key] = {
+          nx: clamp(0.5 + Math.cos(rad) * dist * 1.12, 0.09, 0.91),
+          ny: clamp(0.5 + Math.sin(rad) * dist * 1.02, 0.14, 0.86)
+        };
+      });
+    }
+
+    function drawOrbs(timeSec) {
+      const rect = orbCanvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      orbCtx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const maxR = Math.min(w, h) * 0.43;
+
+      // Concentric volume rings
+      [0.33, 0.66, 1.0].forEach((r, idx) => {
+        orbCtx.beginPath();
+        orbCtx.arc(cx, cy, maxR * r, 0, Math.PI * 2);
+        orbCtx.strokeStyle = idx === 2 ? 'rgba(115,165,255,.16)' : 'rgba(0,240,200,.14)';
+        orbCtx.setLineDash([4, 6]);
+        orbCtx.lineWidth = 1;
+        orbCtx.stroke();
+      });
+      orbCtx.setLineDash([]);
+
+      // L / R Axis labels
+      orbCtx.font = '700 11px system-ui, sans-serif';
+      orbCtx.fillStyle = 'rgba(164,181,220,.55)';
+      orbCtx.textAlign = 'left';
+      orbCtx.fillText('L 左耳', 12, cy + 4);
+      orbCtx.textAlign = 'right';
+      orbCtx.fillText('R 右耳', w - 12, cy + 4);
+      orbCtx.textAlign = 'center';
+      orbCtx.fillStyle = 'rgba(0,240,200,.65)';
+      orbCtx.fillText('🎧', cx, cy + 5);
+
+      // Draw each orb
+      ORB_DEFS.forEach((def, idx) => {
+        const st = state.orbs[def.key];
+        const effVol = def.key === 'brown' ? clamp(st.vol + currentAdaptiveBoost, 0, 1) : st.vol;
+        const pos = orbPosNorm[def.key] || { nx: 0.5, ny: 0.5 };
+        const x = pos.nx * w;
+        const y = pos.ny * h;
+        const pulse = effVol > 0 ? Math.sin(timeSec * 3.2 + idx) * (2.5 * effVol) : 0;
+        const r = 18 + effVol * 15 + pulse;
+
+        // Tether line to listener when audible
+        if (effVol > 0.02) {
+          orbCtx.beginPath();
+          orbCtx.moveTo(cx, cy);
+          orbCtx.lineTo(x, y);
+          orbCtx.strokeStyle = def.color;
+          orbCtx.globalAlpha = 0.14 + effVol * 0.34;
+          orbCtx.lineWidth = 1.2 + effVol * 1.8;
+          orbCtx.stroke();
+          orbCtx.globalAlpha = 1;
+        }
+
+        // Glow halo
+        const grad = orbCtx.createRadialGradient(x, y, 2, x, y, r * 2.1);
+        grad.addColorStop(0, def.color);
+        grad.addColorStop(0.45, def.color + (effVol > 0.02 ? '55' : '1f'));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        orbCtx.beginPath();
+        orbCtx.arc(x, y, r * 2.1, 0, Math.PI * 2);
+        orbCtx.fillStyle = grad;
+        orbCtx.globalAlpha = effVol > 0.02 ? 0.85 : 0.35;
+        orbCtx.fill();
+        orbCtx.globalAlpha = 1;
+
+        // Solid core
+        orbCtx.beginPath();
+        orbCtx.arc(x, y, Math.max(14, r * 0.72), 0, Math.PI * 2);
+        orbCtx.fillStyle = effVol > 0.02 ? def.color : 'rgba(18,30,66,.92)';
+        orbCtx.strokeStyle = draggingOrbKey === def.key ? '#ffffff' : def.color;
+        orbCtx.lineWidth = draggingOrbKey === def.key ? 2.5 : 1.5;
+        orbCtx.fill();
+        orbCtx.stroke();
+
+        // Label inside orb
+        orbCtx.fillStyle = effVol > 0.02 ? '#041022' : '#d6e3ff';
+        orbCtx.font = '800 11px system-ui, "Noto Sans TC", sans-serif';
+        orbCtx.textAlign = 'center';
+        orbCtx.fillText(def.name, x, y + 4);
+      });
+    }
+
+    function pickOrbAt(clientX, clientY) {
+      const rect = orbCanvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      let found = null;
+      let bestDist = 42;
+      ORB_DEFS.forEach(def => {
+        const pos = orbPosNorm[def.key];
+        const dx = px - pos.nx * rect.width;
+        const dy = py - pos.ny * rect.height;
+        const d = Math.hypot(dx, dy);
+        if (d < bestDist) {
+          bestDist = d;
+          found = def.key;
+        }
+      });
+      return found;
+    }
+
+    function moveDraggedOrb(clientX, clientY) {
+      if (!draggingOrbKey) return;
+      const rect = orbCanvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      const px = clamp(clientX - rect.left, 24, w - 24);
+      const py = clamp(clientY - rect.top, 24, h - 24);
+      orbPosNorm[draggingOrbKey] = { nx: px / w, ny: py / h };
+
+      const cx = w / 2, cy = h / 2;
+      const maxR = Math.min(w, h) * 0.44;
+      const dist = Math.hypot(px - cx, py - cy);
+      const vol = clamp(1 - dist / maxR, 0, 1);
+      const pan = clamp((px - cx) / (w * 0.40), -1, 1);
+
+      state.orbs[draggingOrbKey].vol = vol < 0.04 ? 0 : vol;
+      state.orbs[draggingOrbKey].pan = pan;
+      syncOrbAudio();
+      syncOrbSliderUI(draggingOrbKey);
+    }
+
+    orbCanvas.addEventListener('pointerdown', (e) => {
+      initAudioEngine();
+      const hit = pickOrbAt(e.clientX, e.clientY);
+      if (hit) {
+        draggingOrbKey = hit;
+        orbCanvas.setPointerCapture(e.pointerId);
+        moveDraggedOrb(e.clientX, e.clientY);
+      }
+    });
+    orbCanvas.addEventListener('pointermove', (e) => {
+      if (!draggingOrbKey) return;
+      e.preventDefault();
+      moveDraggedOrb(e.clientX, e.clientY);
+    });
+    orbCanvas.addEventListener('pointerup', () => {
+      if (draggingOrbKey) {
+        draggingOrbKey = null;
+        saveState();
+      }
+    });
+    orbCanvas.addEventListener('pointercancel', () => { draggingOrbKey = null; });
+
+    function renderOrbSliders() {
+      const wrap = $('orbSliders');
+      wrap.innerHTML = '';
+      ORB_DEFS.forEach(def => {
+        const st = state.orbs[def.key];
+        const card = document.createElement('div');
+        card.className = 'orb-card' + (st.vol > 0 ? ' active' : '');
+        card.id = `orbCard_${def.key}`;
+        card.style.setProperty('--orb-color', def.color);
+
+        const top = document.createElement('div');
+        top.className = 'orb-card-top';
+        top.innerHTML = `<span><span class="orb-dot"></span>${def.name}</span><span id="orbVolTxt_${def.key}">${Math.round(st.vol * 100)}%</span>`;
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '0';
+        slider.max = '100';
+        slider.value = Math.round(st.vol * 100);
+        slider.id = `orbSlider_${def.key}`;
+        slider.setAttribute('aria-label', `${def.name}音量`);
+        slider.addEventListener('input', () => {
+          initAudioEngine();
+          const v = Number(slider.value) / 100;
+          state.orbs[def.key].vol = v;
+          // 同步更新該球到中心的距離（保留原本象限角度）
+          const p = orbPosNorm[def.key];
+          const angle = Math.atan2(p.ny - 0.5, p.nx - 0.5);
+          const dist = (1 - v) * 0.40;
+          const signY = Math.sin(angle) >= 0 ? 1 : -1;
+          orbPosNorm[def.key] = {
+            nx: clamp(0.5 + state.orbs[def.key].pan * 0.36, 0.09, 0.91),
+            ny: clamp(0.5 + signY * Math.max(0.04, dist), 0.13, 0.87)
+          };
+          syncOrbAudio();
+          syncOrbSliderUI(def.key);
+          saveState();
+        });
+
+        const panLabel = document.createElement('div');
+        panLabel.className = 'orb-pan-label';
+        panLabel.innerHTML = `<span>方位</span><span id="orbPanTxt_${def.key}">${formatPan(st.pan)}</span>`;
+
+        card.appendChild(top);
+        card.appendChild(slider);
+        card.appendChild(panLabel);
+        wrap.appendChild(card);
+      });
+    }
+
+    function formatPan(pan) {
+      if (Math.abs(pan) < 0.08) return '中央 C';
+      return pan < 0 ? `左 L${Math.round(Math.abs(pan) * 100)}` : `右 R${Math.round(pan * 100)}`;
+    }
+
+    function syncOrbSliderUI(key) {
+      const st = state.orbs[key];
+      const sl = $(`orbSlider_${key}`);
+      const vt = $(`orbVolTxt_${key}`);
+      const pt = $(`orbPanTxt_${key}`);
+      const card = $(`orbCard_${key}`);
+      if (sl) sl.value = Math.round(st.vol * 100);
+      if (vt) vt.textContent = `${Math.round(st.vol * 100)}%`;
+      if (pt) pt.textContent = formatPan(st.pan);
+      if (card) card.classList.toggle('active', st.vol > 0);
+    }
+
+    /* ================= 本機麥克風自適應遮噪 ================= */
+    async function toggleMicShield() {
+      if (micActive) {
+        stopMicShield();
+        return;
+      }
+      initAudioEngine();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('此瀏覽器不支援麥克風偵測');
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const micSrc = audioCtx.createMediaStreamSource(micStream);
+        micAnalyser = audioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micSrc.connect(micAnalyser); // 不連到 destination，避免嘯叫且絕不錄音
+        micDataArray = new Float32Array(micAnalyser.fftSize);
+        micActive = true;
+        $('micToggleBtn').textContent = '⏹ 關閉偵測';
+        $('micToggleBtn').classList.add('active');
+        $('micStateLabel').textContent = '即時監測中（純本機）';
+        showToast('環境自適應遮噪已開啟（絕不錄音上傳）');
+      } catch (e) {
+        showToast('無法取得麥克風權限：' + (e.message || '使用者取消'));
+      }
+    }
+
+    function stopMicShield() {
+      micActive = false;
+      currentAdaptiveBoost = 0;
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      micAnalyser = null;
+      $('micToggleBtn').textContent = '🎙️ 開啟偵測';
+      $('micToggleBtn').classList.remove('active');
+      $('micStateLabel').textContent = '已關閉';
+      $('micFill').style.width = '0%';
+      $('micBoostReadout').textContent = '自動補償：+0%';
+      $('shieldStatus').classList.remove('triggered');
+      syncOrbAudio();
+    }
+
+    function updateMicShield() {
+      if (!micActive || !micAnalyser || !micDataArray) return;
+      micAnalyser.getFloatTimeDomainData(micDataArray);
+      let sumSq = 0;
+      for (let i = 0; i < micDataArray.length; i++) sumSq += micDataArray[i] * micDataArray[i];
+      const rms = Math.sqrt(sumSq / micDataArray.length);
+      // 映射到視覺百分比 0..100
+      const levelPct = clamp(rms * 340, 0, 100);
+      $('micFill').style.width = `${levelPct.toFixed(1)}%`;
+
+      const thr = state.micThreshold;
+      const maxBoost = state.micBoost / 100;
+      let targetBoost = 0;
+      if (levelPct > thr) {
+        const excess = (levelPct - thr) / Math.max(10, 100 - thr);
+        targetBoost = clamp(excess * 1.4, 0, 1) * maxBoost;
+      }
+
+      // 快速升起、緩慢退回
+      const prevBoost = currentAdaptiveBoost;
+      const rate = targetBoost > currentAdaptiveBoost ? 0.14 : 0.03;
+      currentAdaptiveBoost += (targetBoost - currentAdaptiveBoost) * rate;
+      if (currentAdaptiveBoost < 0.005) currentAdaptiveBoost = 0;
+
+      const pctBoost = Math.round(currentAdaptiveBoost * 100);
+      $('micBoostReadout').textContent = `自動補償：+${pctBoost}%`;
+      const isTriggered = currentAdaptiveBoost > 0.03;
+      $('shieldStatus').classList.toggle('triggered', isTriggered);
+      $('micStateLabel').textContent = isTriggered ? '偵測到雜音・護盾補償中' : '環境安靜・低耗能待命';
+      if (Math.abs(currentAdaptiveBoost - prevBoost) > 0.002 && orbNodes.brown && audioCtx) {
+        const effBrown = clamp(state.orbs.brown.vol + currentAdaptiveBoost, 0, 1);
+        orbNodes.brown.gain.gain.setTargetAtTime(Math.pow(effBrown, 1.35) * 0.85, audioCtx.currentTime, 0.1);
+      }
+    }
+
+    /* ================= 本機音檔播放器 ================= */
+    const localAudio = $('localAudio');
+
+    function formatTimeSec(s) {
+      if (!Number.isFinite(s) || s < 0) return '0:00';
+      const m = Math.floor(s / 60);
+      const sec = String(Math.floor(s % 60)).padStart(2, '0');
+      return `${m}:${sec}`;
+    }
+
+    function loadLocalAudioFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('audio/')) {
+        showToast('請選擇 MP3、WAV、OGG 或 M4A 音訊檔喔！');
+        return;
+      }
+      if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+      localAudioUrl = URL.createObjectURL(file);
+      localAudio.src = localAudioUrl;
+      $('trackName').textContent = `🎵 ${file.name}`;
+      $('localPlayBtn').disabled = false;
+      $('localSeek').disabled = false;
+      $('clearAudioBtn').disabled = false;
+      initAudioEngine();
+      localAudio.play().then(() => {
+        $('localPlayBtn').textContent = '⏸';
+        showToast(`開始播放：${file.name}`);
+      }).catch(() => {
+        $('localPlayBtn').textContent = '▶';
+      });
+    }
+
+    localAudio.addEventListener('timeupdate', () => {
+      if (localAudio.duration) {
+        $('localSeek').value = (localAudio.currentTime / localAudio.duration) * 100;
+        $('localTime').textContent = `${formatTimeSec(localAudio.currentTime)} / ${formatTimeSec(localAudio.duration)}`;
+      }
+    });
+    localAudio.addEventListener('ended', () => {
+      if (!localAudio.loop) $('localPlayBtn').textContent = '▶';
+    });
+
+    /* ================= 即時音訊視覺化（4 種主題） ================= */
+    const visCanvas = $('visCanvas');
+    const visCtx = visCanvas.getContext('2d');
+    let freqData = new Uint8Array(256);
+    let timeData = new Uint8Array(256);
+    let particles = [];
+
+    for (let i = 0; i < 64; i++) {
+      particles.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0018,
+        vy: (Math.random() - 0.5) * 0.0018,
+        r: 1.5 + Math.random() * 2.5,
+        hue: i % 3 === 0 ? 168 : i % 3 === 1 ? 215 : 312
+      });
+    }
+
+    function resizeVisCanvas() {
+      const rect = visCanvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      visCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      visCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      visCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getAudioEnergy() {
+      if (!analyser || !audioStarted || isMutedAll || (audioCtx && audioCtx.state !== 'running')) {
+        return { bass: 0, mid: 0, high: 0, avg: 0, active: false };
+      }
+      analyser.getByteFrequencyData(freqData);
+      analyser.getByteTimeDomainData(timeData);
+      let bass = 0, mid = 0, high = 0;
+      for (let i = 0; i < 16; i++) bass += freqData[i];
+      for (let i = 16; i < 64; i++) mid += freqData[i];
+      for (let i = 64; i < 140; i++) high += freqData[i];
+      bass = bass / (16 * 255);
+      mid = mid / (48 * 255);
+      high = high / (76 * 255);
+      const avg = (bass + mid + high) / 3;
+      return { bass, mid, high, avg, active: avg > 0.006 };
+    }
+
+    function drawAuroraVis(w, h, t, e) {
+      visCtx.fillStyle = 'rgba(3, 6, 22, 0.28)';
+      visCtx.fillRect(0, 0, w, h);
+
+      const ribbons = [
+        { color1: 'rgba(0,240,200,.72)', color2: 'rgba(70,136,255,.15)', amp: 24 + e.bass * 65, freq: 0.011, speed: 0.85, yBase: h * 0.52 },
+        { color1: 'rgba(70,136,255,.68)', color2: 'rgba(168,107,255,.15)', amp: 20 + e.mid * 72, freq: 0.016, speed: -0.65, yBase: h * 0.57 },
+        { color1: 'rgba(255,69,216,.58)', color2: 'rgba(0,240,200,.10)', amp: 16 + e.high * 75, freq: 0.022, speed: 1.15, yBase: h * 0.62 }
+      ];
+
+      ribbons.forEach((r, ri) => {
+        visCtx.beginPath();
+        visCtx.moveTo(0, h);
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * w;
+          const idx = Math.floor((i / steps) * 90);
+          const fftVal = e.active ? (freqData[idx] / 255) : 0;
+          const wave = Math.sin(x * r.freq + t * r.speed + ri * 1.6) * r.amp * 0.65
+                     + Math.cos(x * r.freq * 2.1 - t * 0.9) * (10 + fftVal * 46);
+          const y = r.yBase + wave - fftVal * 42;
+          visCtx.lineTo(x, y);
+        }
+        visCtx.lineTo(w, h);
+        visCtx.closePath();
+
+        const g = visCtx.createLinearGradient(0, r.yBase - 90, 0, h);
+        g.addColorStop(0, r.color1);
+        g.addColorStop(1, r.color2);
+        visCtx.fillStyle = g;
+        visCtx.fill();
+      });
+
+      // Delicate glowing waveform thread
+      visCtx.beginPath();
+      for (let i = 0; i < 128; i++) {
+        const x = (i / 127) * w;
+        const v = e.active ? (timeData[i] - 128) / 128 : Math.sin(i * 0.14 + t * 2) * 0.05;
+        const y = h * 0.44 + v * (h * 0.34);
+        if (i === 0) visCtx.moveTo(x, y);
+        else visCtx.lineTo(x, y);
+      }
+      visCtx.strokeStyle = `rgba(215, 255, 248, ${0.42 + e.avg * 0.5})`;
+      visCtx.lineWidth = 1.8;
+      visCtx.shadowColor = '#00f0c8';
+      visCtx.shadowBlur = 14;
+      visCtx.stroke();
+      visCtx.shadowBlur = 0;
+    }
+
+    function drawHaloVis(w, h, t, e) {
+      visCtx.fillStyle = 'rgba(3, 6, 22, 0.25)';
+      visCtx.fillRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const baseR = Math.min(w, h) * 0.24 + e.bass * 26;
+
+      // Ambient pulsing core
+      const coreGrad = visCtx.createRadialGradient(cx, cy, 2, cx, cy, baseR * 2.1);
+      coreGrad.addColorStop(0, `rgba(255,69,216,${0.25 + e.bass * 0.45})`);
+      coreGrad.addColorStop(0.5, `rgba(0,240,200,${0.12 + e.mid * 0.25})`);
+      coreGrad.addColorStop(1, 'rgba(3,6,22,0)');
+      visCtx.fillStyle = coreGrad;
+      visCtx.beginPath();
+      visCtx.arc(cx, cy, baseR * 2.1, 0, Math.PI * 2);
+      visCtx.fill();
+
+      // Radial frequency bars
+      const bars = 68;
+      for (let i = 0; i < bars; i++) {
+        const angle = (i / bars) * Math.PI * 2 + t * 0.25;
+        const bin = Math.floor((i / bars) * 90);
+        const val = e.active ? (freqData[bin] / 255) : (0.12 + 0.08 * Math.sin(t * 2.2 + i * 0.4));
+        const len = 8 + val * (Math.min(w, h) * 0.25);
+
+        const x1 = cx + Math.cos(angle) * baseR;
+        const y1 = cy + Math.sin(angle) * baseR;
+        const x2 = cx + Math.cos(angle) * (baseR + len);
+        const y2 = cy + Math.sin(angle) * (baseR + len);
+
+        const hue = 165 + (i / bars) * 155;
+        visCtx.strokeStyle = `hsl(${hue}, 95%, 64%)`;
+        visCtx.lineWidth = 2.6;
+        visCtx.lineCap = 'round';
+        visCtx.beginPath();
+        visCtx.moveTo(x1, y1);
+        visCtx.lineTo(x2, y2);
+        visCtx.stroke();
+      }
+
+      // Inner neon ring
+      visCtx.beginPath();
+      visCtx.arc(cx, cy, baseR - 6, 0, Math.PI * 2);
+      visCtx.strokeStyle = 'rgba(255,255,255,.78)';
+      visCtx.lineWidth = 2;
+      visCtx.shadowColor = '#00f0c8';
+      visCtx.shadowBlur = 16;
+      visCtx.stroke();
+      visCtx.shadowBlur = 0;
+    }
+
+    function drawParticlesVis(w, h, t, e) {
+      visCtx.fillStyle = 'rgba(3, 6, 22, 0.24)';
+      visCtx.fillRect(0, 0, w, h);
+
+      const speedBoost = 1 + e.bass * 4.5 + e.mid * 2;
+      const pts = [];
+
+      particles.forEach(p => {
+        p.x += p.vx * speedBoost;
+        p.y += p.vy * speedBoost;
+        if (p.x < 0 || p.x > 1) p.vx *= -1;
+        if (p.y < 0 || p.y > 1) p.vy *= -1;
+        p.x = clamp(p.x, 0, 1);
+        p.y = clamp(p.y, 0, 1);
+        pts.push({ x: p.x * w, y: p.y * h, r: p.r + e.bass * 3.5, hue: p.hue });
+      });
+
+      // Connection constellation lines
+      const maxD = Math.min(w, h) * (0.25 + e.mid * 0.08);
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[i].x - pts[j].x;
+          const dy = pts[i].y - pts[j].y;
+          const d = Math.hypot(dx, dy);
+          if (d < maxD) {
+            const alpha = (1 - d / maxD) * (0.22 + e.avg * 0.45);
+            visCtx.strokeStyle = `hsla(${pts[i].hue}, 90%, 66%, ${alpha})`;
+            visCtx.lineWidth = 1;
+            visCtx.beginPath();
+            visCtx.moveTo(pts[i].x, pts[i].y);
+            visCtx.lineTo(pts[j].x, pts[j].y);
+            visCtx.stroke();
+          }
+        }
+      }
+
+      pts.forEach(pt => {
+        visCtx.beginPath();
+        visCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        visCtx.fillStyle = `hsl(${pt.hue}, 100%, 72%)`;
+        visCtx.shadowColor = `hsl(${pt.hue}, 100%, 65%)`;
+        visCtx.shadowBlur = 10 + e.bass * 12;
+        visCtx.fill();
+      });
+      visCtx.shadowBlur = 0;
+    }
+
+    function drawSynthGridVis(w, h, t, e) {
+      // Sky gradient
+      const sky = visCtx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#07021d');
+      sky.addColorStop(0.58, '#230847');
+      sky.addColorStop(1, '#090018');
+      visCtx.fillStyle = sky;
+      visCtx.fillRect(0, 0, w, h);
+
+      const horizon = h * 0.56;
+      const sunR = Math.min(w, h) * (0.19 + e.bass * 0.04);
+      const sunX = w / 2, sunY = horizon - sunR * 0.2;
+
+      // Retro Synthwave Sun
+      const sunGrad = visCtx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0, '#ffe873');
+      sunGrad.addColorStop(0.55, '#ff6ec7');
+      sunGrad.addColorStop(1, '#b91eff');
+      visCtx.fillStyle = sunGrad;
+      visCtx.beginPath();
+      visCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      visCtx.fill();
+
+      // Horizontal sun scan cutouts
+      visCtx.fillStyle = '#1b0637';
+      for (let i = 0; i < 6; i++) {
+        const sy = sunY + i * (sunR * 0.14);
+        visCtx.fillRect(sunX - sunR, sy, sunR * 2, 2 + i * 1.1);
+      }
+
+      // Spectrum mountain peaks along horizon
+      const barCount = 46;
+      const bw = w / barCount;
+      for (let i = 0; i < barCount; i++) {
+        const bin = Math.floor(Math.abs(i - barCount / 2) / (barCount / 2) * 70);
+        const val = e.active ? (freqData[bin] / 255) : (0.14 + 0.08 * Math.sin(t * 1.5 + i * 0.35));
+        const bh = 8 + val * (h * 0.36);
+        visCtx.fillStyle = i % 2 === 0 ? 'rgba(0,245,255,.72)' : 'rgba(255,69,216,.72)';
+        visCtx.fillRect(i * bw + 1, horizon - bh, Math.max(2, bw - 3), bh);
+      }
+
+      // Moving perspective grid floor
+      visCtx.save();
+      visCtx.strokeStyle = 'rgba(255, 56, 220, .48)';
+      visCtx.lineWidth = 1.4;
+      const scroll = (t * (0.6 + e.bass * 1.2)) % 1;
+      for (let i = 0; i < 10; i++) {
+        const p = Math.pow((i + scroll) / 10, 2.1);
+        const y = horizon + p * (h - horizon);
+        visCtx.beginPath();
+        visCtx.moveTo(0, y);
+        visCtx.lineTo(w, y);
+        visCtx.stroke();
+      }
+      for (let x = -8; x <= 8; x++) {
+        visCtx.beginPath();
+        visCtx.moveTo(w / 2 + x * 24, horizon);
+        visCtx.lineTo(w / 2 + x * 130, h);
+        visCtx.stroke();
+      }
+      visCtx.strokeStyle = 'rgba(0,245,255,.75)';
+      visCtx.beginPath();
+      visCtx.moveTo(0, horizon);
+      visCtx.lineTo(w, horizon);
+      visCtx.stroke();
+      visCtx.restore();
+    }
+
+    let rafId = null;
+    function renderLoop(nowMs) {
+      const t = nowMs * 0.001;
+      const rect = visCanvas.getBoundingClientRect();
+      const energy = getAudioEnergy();
+
+      if (rect.width > 0 && rect.height > 0) {
+        if (state.visMode === 'aurora') drawAuroraVis(rect.width, rect.height, t, energy);
+        else if (state.visMode === 'halo') drawHaloVis(rect.width, rect.height, t, energy);
+        else if (state.visMode === 'particles') drawParticlesVis(rect.width, rect.height, t, energy);
+        else drawSynthGridVis(rect.width, rect.height, t, energy);
+      }
+
+      const modeLabel = { aurora: 'AURORA WAVES', halo: 'NEON HALO', particles: 'PARTICLES', synthgrid: 'SYNTHWAVE GRID' }[state.visMode];
+      $('visInfoBadge').textContent = energy.active
+        ? `${modeLabel} · ${seqPlaying ? state.seq.bpm + ' BPM' : 'LIVE AUDIO'}`
+        : `${modeLabel} · 待機極光`;
+
+      drawOrbs(t);
+      updateMicShield();
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    /* ================= 編曲機 UI 渲染 ================= */
+    function renderSequencerGrid() {
+      const grid = $('seqGrid');
+      grid.innerHTML = '';
+
+      // Header beat numbers row
+      const headRow = document.createElement('div');
+      headRow.className = 'seq-row';
+      headRow.innerHTML = '<div style="font-size:.7rem; color:#6f84b6; padding-left:6px;">TRACK</div>';
+      for (let i = 0; i < 16; i++) {
+        const d = document.createElement('div');
+        d.className = 'seq-beat-nums' + (i % 4 === 0 ? ' bar' : '');
+        d.textContent = i % 4 === 0 ? String(i / 4 + 1) : '·';
+        headRow.appendChild(d);
+      }
+      grid.appendChild(headRow);
+
+      TRACK_DEFS.forEach(track => {
+        const row = document.createElement('div');
+        row.className = 'seq-row';
+
+        const label = document.createElement('div');
+        label.className = 'seq-label';
+        const isMuted = !!state.mutedTracks[track.key];
+        label.innerHTML = `<span class="t-name"><span class="seq-dot" style="background:${track.color}; box-shadow:0 0 8px ${track.color};"></span>${track.name}</span>`;
+
+        const muteBtn = document.createElement('button');
+        muteBtn.type = 'button';
+        muteBtn.className = 'mute-mini' + (isMuted ? ' muted' : '');
+        muteBtn.textContent = isMuted ? 'M' : 'ON';
+        muteBtn.title = isMuted ? '解除靜音' : '靜音此軌';
+        muteBtn.addEventListener('click', () => {
+          state.mutedTracks[track.key] = !state.mutedTracks[track.key];
+          renderSequencerGrid();
+        });
+        label.appendChild(muteBtn);
+        row.appendChild(label);
+
+        if (!state.seq.steps[track.key]) state.seq.steps[track.key] = Array(16).fill(0);
+
+        for (let s = 0; s < 16; s++) {
+          const val = state.seq.steps[track.key][s] || 0;
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'step-cell' + (s % 4 === 0 ? ' bar-start' : '') + (val > 0 ? ' on' : '');
+          cell.dataset.step = s;
+          cell.style.setProperty('--track-color', track.color);
+          cell.setAttribute('aria-label', `${track.name} 第 ${s + 1} 格`);
+          if (track.type === 'melodic' && val > 0) {
+            cell.textContent = NOTE_TAGS[val] || String(val);
+          }
+
+          cell.addEventListener('click', () => {
+            initAudioEngine();
+            const cur = state.seq.steps[track.key][s] || 0;
+            if (track.type === 'drum') {
+              state.seq.steps[track.key][s] = cur > 0 ? 0 : 1;
+            } else {
+              if (pitchEditMode) {
+                state.seq.steps[track.key][s] = (cur + 1) % 6; // 0..5 cycle
+              } else {
+                state.seq.steps[track.key][s] = cur > 0 ? 0 : (Math.floor(Math.random() * 5) + 1);
+              }
+            }
+            const nextVal = state.seq.steps[track.key][s];
+            if (nextVal > 0 && !seqPlaying) {
+              // 預聽該音符
+              if (track.type === 'drum') playDrum(track.key, audioCtx.currentTime, s);
+              else playSynth(track.key, nextVal, audioCtx.currentTime);
+            }
+            saveState();
+            renderSequencerGrid();
+          });
+
+          cell.addEventListener('contextmenu', (e) => {
+            if (track.type !== 'melodic') return;
+            e.preventDefault();
+            initAudioEngine();
+            const cur = state.seq.steps[track.key][s] || 0;
+            const next = (cur + 1) % 6;
+            state.seq.steps[track.key][s] = next;
+            if (next > 0 && !seqPlaying) playSynth(track.key, next, audioCtx.currentTime);
+            saveState();
+            renderSequencerGrid();
+          });
+
+          row.appendChild(cell);
+        }
+        grid.appendChild(row);
+      });
+    }
+
+    function syncSeqControlsUI() {
+      $('bpmSlider').value = state.seq.bpm;
+      $('bpmVal').textContent = `${state.seq.bpm} BPM`;
+      $('swingSlider').value = state.seq.swing;
+      $('swingVal').textContent = `${state.seq.swing}%`;
+      $('filterSlider').value = state.seq.filter;
+      $('filterVal').textContent = `${state.seq.filter} Hz`;
+      $('reverbSlider').value = state.seq.reverb;
+      $('reverbVal').textContent = `${state.seq.reverb}%`;
+      $('seqVolSlider').value = Math.round(state.seqVol * 100);
+      $('seqVolVal').textContent = `${Math.round(state.seqVol * 100)}%`;
+      $('scaleSelect').value = state.seq.scale || 'cm_pent';
+      $('waveSelect').value = state.seq.wave || 'triangle';
+    }
+
+    function randomizePattern() {
+      const steps = createEmptySteps();
+      // Musical random beat
+      for (let i = 0; i < 16; i++) {
+        if (i === 0 || (i % 4 === 0 && Math.random() < 0.72) || (i % 2 === 0 && Math.random() < 0.22)) steps.kick[i] = 1;
+        if ((i === 4 || i === 12) || (i === 15 && Math.random() < 0.35)) steps.snare[i] = 1;
+        if (i % 2 === 0 || Math.random() < 0.32) steps.hat[i] = 1;
+        if (i % 4 === 0 || (Math.random() < 0.26)) steps.bass[i] = [1, 1, 3, 4, 5][Math.floor(Math.random() * 5)];
+        if (i === 0 || i === 8) steps.pad[i] = i === 0 ? 1 : [3, 4][Math.floor(Math.random() * 2)];
+        if (Math.random() < 0.34) steps.lead[i] = Math.floor(Math.random() * 5) + 1;
+      }
+      state.seq.steps = steps;
+      saveState();
+      renderSequencerGrid();
+      showToast('🎲 已生成一組全新的和諧隨機靈感！');
+    }
+
+    /* ================= 場景預設管理 ================= */
+    function renderPresets() {
+      const row = $('presetsRow');
+      row.innerHTML = '';
+      const all = [...BUILTIN_SCENES, ...state.customPresets];
+      all.forEach(p => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'preset-pill';
+        pill.textContent = p.name;
+        pill.addEventListener('click', () => {
+          initAudioEngine();
+          if (p.visMode) {
+            state.visMode = p.visMode;
+            syncVisModeButtons();
+          }
+          if (p.orbs) {
+            ORB_DEFS.forEach(d => {
+              if (p.orbs[d.key]) state.orbs[d.key] = clone(p.orbs[d.key]);
+            });
+            initOrbPositionsFromState();
+            renderOrbSliders();
+            syncOrbAudio();
+          }
+          if (p.seq) {
+            state.seq = clone(p.seq);
+            syncSeqControlsUI();
+            if (seqFilter) seqFilter.frequency.setTargetAtTime(state.seq.filter, audioCtx.currentTime, 0.05);
+            updateReverbMix();
+            renderSequencerGrid();
+            toggleSequencer(!!p.autoPlaySeq);
+          } else {
+            toggleSequencer(false);
+            if (!localAudio.paused) {
+              localAudio.pause();
+              $('localPlayBtn').textContent = '▶';
+            }
+          }
+          saveState();
+          showToast(`已切換場景：${p.name}`);
+        });
+
+        if (!p.builtin) {
+          const del = document.createElement('span');
+          del.className = 'preset-del';
+          del.textContent = '×';
+          del.title = '刪除自訂場景';
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.customPresets = state.customPresets.filter(cp => cp.id !== p.id);
+            saveState();
+            renderPresets();
+            showToast(`已刪除場景：${p.name}`);
+          });
+          pill.appendChild(del);
+        }
+        row.appendChild(pill);
+      });
+    }
+
+    function syncVisModeButtons() {
+      document.querySelectorAll('[data-vis-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.visMode === state.visMode);
+      });
+    }
+
+    /* ================= 睡眠／番茄鐘淡出計時器 ================= */
+    function setSleepTimer(minutes) {
+      clearInterval(sleepInterval);
+      sleepInterval = null;
+      if (minutes <= 0) {
+        sleepEndMs = 0;
+        $('timerBadge').style.display = 'none';
+        return;
+      }
+      initAudioEngine();
+      savedVolBeforeFade = state.masterVol;
+      sleepEndMs = Date.now() + minutes * 60000;
+      $('timerBadge').style.display = 'inline-block';
+      showToast(`已啟動 ${minutes} 分鐘淡出計時器`);
+
+      sleepInterval = setInterval(() => {
+        const remainSec = Math.max(0, (sleepEndMs - Date.now()) / 1000);
+        const mm = String(Math.floor(remainSec / 60)).padStart(2, '0');
+        const ss = String(Math.floor(remainSec % 60)).padStart(2, '0');
+        $('timerBadge').textContent = `⏳ 淡出 ${mm}:${ss}`;
+
+        if (remainSec <= 10 && remainSec > 0 && masterGain && !isMutedAll) {
+          const fadeVol = savedVolBeforeFade * (remainSec / 10);
+          masterGain.gain.setTargetAtTime(fadeVol, audioCtx.currentTime, 0.1);
+        }
+        if (remainSec <= 0) {
+          clearInterval(sleepInterval);
+          sleepInterval = null;
+          $('sleepTimerSelect').value = '0';
+          $('timerBadge').style.display = 'none';
+          toggleSequencer(false);
+          if (!localAudio.paused) {
+            localAudio.pause();
+            $('localPlayBtn').textContent = '▶';
+          }
+          isMutedAll = true;
+          if (masterGain) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+          updateEngineUI();
+          showToast('⏳ 計時結束，已溫柔淡出靜音');
+        }
+      }, 300);
+    }
+
+    /* ================= 事件綁定 ================= */
+    $('masterPowerBtn').addEventListener('click', () => {
+      if (!audioStarted) {
+        initAudioEngine();
+      } else {
+        isMutedAll = !isMutedAll;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        masterGain.gain.setTargetAtTime(isMutedAll ? 0 : state.masterVol, audioCtx.currentTime, 0.05);
+        updateEngineUI();
+      }
+    });
+
+    $('muteAllBtn').addEventListener('click', () => {
+      if (!audioStarted) return;
+      isMutedAll = !isMutedAll;
+      masterGain.gain.setTargetAtTime(isMutedAll ? 0 : state.masterVol, audioCtx.currentTime, 0.04);
+      updateEngineUI();
+      showToast(isMutedAll ? '已全部靜音' : '已恢復聲音');
+    });
+
+    $('masterVol').addEventListener('input', (e) => {
+      state.masterVol = Number(e.target.value) / 100;
+      savedVolBeforeFade = state.masterVol;
+      $('masterVolVal').textContent = `${e.target.value}%`;
+      if (masterGain && !isMutedAll) {
+        masterGain.gain.setTargetAtTime(state.masterVol, audioCtx.currentTime, 0.03);
+      }
+      saveState();
+    });
+
+    $('sleepTimerSelect').addEventListener('change', (e) => setSleepTimer(Number(e.target.value)));
+
+    document.querySelectorAll('[data-vis-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.visMode = btn.dataset.visMode;
+        syncVisModeButtons();
+        saveState();
+      });
+    });
+
+    $('fullscreenBtn').addEventListener('click', () => {
+      const wrap = $('visWrap');
+      if (!document.fullscreenElement) {
+        if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    $('resetOrbsBtn').addEventListener('click', () => {
+      ORB_DEFS.forEach(d => {
+        state.orbs[d.key] = { vol: d.defaultVol, pan: d.defaultPan };
+      });
+      initOrbPositionsFromState();
+      renderOrbSliders();
+      syncOrbAudio();
+      saveState();
+      showToast('已重設環境光球配置');
+    });
+
+    $('clearOrbsBtn').addEventListener('click', () => {
+      ORB_DEFS.forEach(d => { state.orbs[d.key].vol = 0; });
+      initOrbPositionsFromState();
+      renderOrbSliders();
+      syncOrbAudio();
+      saveState();
+      showToast('已關閉全部環境光球');
+    });
+
+    $('micToggleBtn').addEventListener('click', toggleMicShield);
+    $('micThreshold').addEventListener('input', (e) => {
+      state.micThreshold = Number(e.target.value);
+      $('micThresholdVal').textContent = `${state.micThreshold}%`;
+      $('micThresholdLine').style.left = `${state.micThreshold}%`;
+      saveState();
+    });
+    $('micBoost').addEventListener('input', (e) => {
+      state.micBoost = Number(e.target.value);
+      $('micBoostVal').textContent = `${state.micBoost}%`;
+      saveState();
+    });
+
+    // Local audio controls
+    $('chooseAudioBtn').addEventListener('click', () => $('audioFileInput').click());
+    $('audioFileInput').addEventListener('change', (e) => loadLocalAudioFile(e.target.files[0]));
+    $('clearAudioBtn').addEventListener('click', () => {
+      localAudio.pause();
+      localAudio.removeAttribute('src');
+      localAudio.load();
+      if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+      localAudioUrl = null;
+      $('trackName').textContent = '尚未載入音檔（可拖曳 MP3/WAV 到這裡）';
+      $('localPlayBtn').textContent = '▶';
+      $('localPlayBtn').disabled = true;
+      $('localSeek').disabled = true;
+      $('localSeek').value = 0;
+      $('localTime').textContent = '0:00 / 0:00';
+      $('clearAudioBtn').disabled = true;
+    });
+    $('localPlayBtn').addEventListener('click', () => {
+      initAudioEngine();
+      if (localAudio.paused) {
+        localAudio.play().catch(() => {});
+        $('localPlayBtn').textContent = '⏸';
+      } else {
+        localAudio.pause();
+        $('localPlayBtn').textContent = '▶';
+      }
+    });
+    $('localSeek').addEventListener('input', (e) => {
+      if (localAudio.duration) {
+        localAudio.currentTime = (Number(e.target.value) / 100) * localAudio.duration;
+      }
+    });
+    $('localVol').addEventListener('input', (e) => {
+      const v = Number(e.target.value) / 100;
+      $('localVolVal').textContent = `${e.target.value}%`;
+      if (localAudioGain) localAudioGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
+    });
+    $('localLoopBtn').addEventListener('click', () => {
+      localAudio.loop = !localAudio.loop;
+      $('localLoopBtn').classList.toggle('active', localAudio.loop);
+      $('localLoopBtn').textContent = localAudio.loop ? '🔁 單曲循環：開' : '🔁 單曲循環：關';
+    });
+
+    const audioDrop = $('audioDrop');
+    ['dragenter', 'dragover'].forEach(ev => audioDrop.addEventListener(ev, e => {
+      e.preventDefault();
+      audioDrop.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(ev => audioDrop.addEventListener(ev, e => {
+      e.preventDefault();
+      audioDrop.classList.remove('dragover');
+    }));
+    audioDrop.addEventListener('drop', e => {
+      const f = e.dataTransfer.files[0];
+      if (f) loadLocalAudioFile(f);
+    });
+
+    // Sequencer controls
+    $('seqPlayBtn').addEventListener('click', () => toggleSequencer());
+    $('quickSeqPlayBtn').addEventListener('click', () => toggleSequencer());
+
+    $('patternModeBtn').addEventListener('click', () => {
+      pitchEditMode = !pitchEditMode;
+      $('patternModeBtn').classList.toggle('active', pitchEditMode);
+      $('patternModeBtn').textContent = pitchEditMode ? '模式：切換旋律音高' : '模式：開關節拍';
+      showToast(pitchEditMode ? '現在點 BASS / CHORD / LEAD 會循環換音高（Ⅰ~Ⅴ）' : '切回節拍開關模式');
+    });
+
+    $('diceBtn').addEventListener('click', () => {
+      initAudioEngine();
+      randomizePattern();
+      if (!seqPlaying) toggleSequencer(true);
+    });
+
+    $('clearSeqBtn').addEventListener('click', () => {
+      state.seq.steps = createEmptySteps();
+      saveState();
+      renderSequencerGrid();
+      showToast('已清空編曲軌道');
+    });
+
+    document.querySelectorAll('[data-beat-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        initAudioEngine();
+        const key = btn.dataset.beatPreset;
+        if (!BEAT_PRESETS[key]) return;
+        state.seq = clone(BEAT_PRESETS[key]);
+        syncSeqControlsUI();
+        if (seqFilter) seqFilter.frequency.setTargetAtTime(state.seq.filter, audioCtx.currentTime, 0.05);
+        updateReverbMix();
+        renderSequencerGrid();
+        saveState();
+        if (!seqPlaying) toggleSequencer(true);
+        showToast(`已載入節奏：${btn.textContent}`);
+      });
+    });
+
+    $('bpmSlider').addEventListener('input', (e) => {
+      state.seq.bpm = Number(e.target.value);
+      $('bpmVal').textContent = `${state.seq.bpm} BPM`;
+      saveState();
+    });
+    $('swingSlider').addEventListener('input', (e) => {
+      state.seq.swing = Number(e.target.value);
+      $('swingVal').textContent = `${state.seq.swing}%`;
+      saveState();
+    });
+    $('filterSlider').addEventListener('input', (e) => {
+      state.seq.filter = Number(e.target.value);
+      $('filterVal').textContent = `${state.seq.filter} Hz`;
+      if (seqFilter) seqFilter.frequency.setTargetAtTime(state.seq.filter, audioCtx.currentTime, 0.04);
+      saveState();
+    });
+    $('reverbSlider').addEventListener('input', (e) => {
+      state.seq.reverb = Number(e.target.value);
+      $('reverbVal').textContent = `${state.seq.reverb}%`;
+      updateReverbMix();
+      saveState();
+    });
+    $('seqVolSlider').addEventListener('input', (e) => {
+      state.seqVol = Number(e.target.value) / 100;
+      $('seqVolVal').textContent = `${e.target.value}%`;
+      if (seqBus) seqBus.gain.setTargetAtTime(state.seqVol, audioCtx.currentTime, 0.03);
+      saveState();
+    });
+    $('scaleSelect').addEventListener('change', (e) => {
+      state.seq.scale = e.target.value;
+      saveState();
+    });
+    $('waveSelect').addEventListener('change', (e) => {
+      state.seq.wave = e.target.value;
+      saveState();
+    });
+
+    // Save / Export / Import presets
+    $('savePresetBtn').addEventListener('click', () => {
+      const name = prompt('請幫這個聲音場景取個名字：', '⭐ 我的深夜混音');
+      if (!name || !name.trim()) return;
+      state.customPresets.push({
+        id: 'cp_' + Date.now().toString(36),
+        name: name.trim().slice(0, 20),
+        builtin: false,
+        visMode: state.visMode,
+        orbs: clone(state.orbs),
+        seq: clone(state.seq),
+        autoPlaySeq: seqPlaying
+      });
+      saveState();
+      renderPresets();
+      showToast(`已儲存場景：${name.trim()}`);
+    });
+
+    $('exportPresetBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'migoli-soundlab-preset.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 SoundLab 設定檔 JSON');
+    });
+
+    $('importPresetBtn').addEventListener('click', () => $('importPresetInput').click());
+    $('importPresetInput').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const data = JSON.parse(await f.text());
+        if (!data.orbs && !data.seq) throw new Error('無效格式');
+        if (data.visMode) state.visMode = data.visMode;
+        if (data.orbs) ORB_DEFS.forEach(d => { if (data.orbs[d.key]) state.orbs[d.key] = data.orbs[d.key]; });
+        if (data.seq && data.seq.steps) state.seq = data.seq;
+        if (typeof data.masterVol === 'number') state.masterVol = clamp(data.masterVol, 0, 1);
+        if (typeof data.seqVol === 'number') state.seqVol = clamp(data.seqVol, 0, 1);
+        if (typeof data.micThreshold === 'number') state.micThreshold = clamp(data.micThreshold, 10, 90);
+        if (typeof data.micBoost === 'number') state.micBoost = clamp(data.micBoost, 10, 100);
+        if (Array.isArray(data.customPresets)) state.customPresets = data.customPresets;
+        savedVolBeforeFade = state.masterVol;
+        $('masterVol').value = Math.round(state.masterVol * 100);
+        $('masterVolVal').textContent = `${Math.round(state.masterVol * 100)}%`;
+        $('micThreshold').value = state.micThreshold;
+        $('micThresholdVal').textContent = `${state.micThreshold}%`;
+        $('micThresholdLine').style.left = `${state.micThreshold}%`;
+        $('micBoost').value = state.micBoost;
+        $('micBoostVal').textContent = `${state.micBoost}%`;
+        if (masterGain && !isMutedAll) masterGain.gain.setTargetAtTime(state.masterVol, audioCtx.currentTime, 0.04);
+        if (seqBus) seqBus.gain.setTargetAtTime(state.seqVol, audioCtx.currentTime, 0.04);
+        if (seqFilter) seqFilter.frequency.setTargetAtTime(state.seq.filter || 2600, audioCtx.currentTime, 0.05);
+        updateReverbMix();
+        initOrbPositionsFromState();
+        renderOrbSliders();
+        renderSequencerGrid();
+        renderPresets();
+        syncSeqControlsUI();
+        syncVisModeButtons();
+        syncOrbAudio();
+        saveState();
+        showToast('設定檔匯入成功！');
+      } catch (err) {
+        showToast('匯入失敗：請確認是有效的 JSON 備份檔');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Keyboard shortcut: Space toggles sequencer when not in text input
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        toggleSequencer();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      resizeVisCanvas();
+      resizeOrbCanvas();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+      if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+      if (rafId) cancelAnimationFrame(rafId);
+    });
+
+    /* ================= 初始化啟動 ================= */
+    loadSaved();
+    $('masterVol').value = Math.round(state.masterVol * 100);
+    $('masterVolVal').textContent = `${Math.round(state.masterVol * 100)}%`;
+    $('micThreshold').value = state.micThreshold;
+    $('micThresholdVal').textContent = `${state.micThreshold}%`;
+    $('micThresholdLine').style.left = `${state.micThreshold}%`;
+    $('micBoost').value = state.micBoost;
+    $('micBoostVal').textContent = `${state.micBoost}%`;
+
+    initOrbPositionsFromState();
+    renderOrbSliders();
+    syncSeqControlsUI();
+    syncVisModeButtons();
+    renderSequencerGrid();
+    renderPresets();
+    resizeVisCanvas();
+    resizeOrbCanvas();
+    rafId = requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
