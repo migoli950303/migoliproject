@@ -51,6 +51,7 @@
     .brand p { margin: 5px 0 0; color: var(--muted); font-size: .88rem; }
     .location-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
     .btn { border: 1px solid rgba(255,255,255,.22); color: var(--text); background: rgba(255,255,255,.07); padding: 10px 15px; border-radius: 13px; cursor: pointer; transition: .2s ease; }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
     .btn:hover { transform: translateY(-1px); border-color: var(--cyan); }
     .btn-primary { background: var(--blue); border-color: var(--blue); font-weight: 700; }
     .btn:disabled { opacity: .6; cursor: wait; transform: none; }
@@ -135,6 +136,7 @@
         </div>
       </div>
       <div class="location-actions">
+        <a class="btn" href="index.html">← 回首頁</a>
         <button class="btn" id="taipeiBtn" type="button">⌖ 回到台北</button>
         <button class="btn btn-primary" id="locationBtn" type="button">◎ 使用我的位置</button>
       </div>
