@@ -29,7 +29,9 @@ body::before {
 button,input { font:inherit; }
 button { touch-action:manipulation; }
 button:focus-visible,input:focus-visible { outline:2px solid white; outline-offset:4px; }
-header { text-align:center; padding:32px 14px 18px; }
+#homeLink { position:fixed; left:14px; top:14px; z-index:20; color:var(--cyan); text-decoration:none; font-size:14px; font-weight:bold; padding:7px 12px; border:1px solid var(--cyan); border-radius:8px; background:#10051fd9; text-shadow:0 0 6px var(--cyan); transition:.18s; backdrop-filter:blur(8px); }
+#homeLink:hover { color:var(--pink); border-color:var(--pink); text-shadow:0 0 8px var(--pink); transform:translateY(-1px); }
+header { text-align:center; padding:52px 14px 18px; }
 .logo {
   font-size:clamp(27px,7vw,48px); font-weight:900; letter-spacing:3px;
   color:white; text-shadow:0 0 8px var(--cyan),0 0 24px var(--pink); margin:0;
@@ -98,7 +100,8 @@ input::placeholder { color:#78698e; }
 footer { text-align:center; color:#78698e; font-size:10px; padding:10px; }
 #toast { margin-top:12px; font-size:12px; color:var(--yellow); line-height:1.6; overflow-wrap:anywhere; }
 @media(max-width:420px) {
-  header { padding-top:24px; }
+  #homeLink { left:10px; top:10px; font-size:12px; padding:5px 9px; }
+  header { padding-top:48px; }
   .panel { padding:15px; }
   .btn { padding:12px 8px; font-size:12px; }
   .choice { min-height:104px; }
@@ -107,6 +110,7 @@ footer { text-align:center; color:#78698e; font-size:10px; padding:10px; }
 </head>
 
 <body>
+<a id="homeLink" href="index.html">← 回首頁</a>
 <header>
   <h1 class="logo">NEON RPS</h1>
   <div class="subtitle">ROCK · PAPER · SCISSORS</div>
