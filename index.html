@@ -607,6 +607,62 @@
       box-shadow: 0 20px 56px rgba(213, 140, 255, .42);
     }
 
+    /* Tools 2 欄玻璃卡片格線 */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .tool-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.022));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: transform .25s ease, border-color .25s ease;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(115,245,209,.48);
+    }
+
+    .tool-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--accent);
+      font-size: .74rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .tool-card h3 {
+      margin: 0 0 10px;
+      font-size: 1.32rem;
+      line-height: 1.35;
+    }
+
+    .tool-card p {
+      margin: 0;
+      color: #d5e1ed;
+      font-size: .96rem;
+      line-height: 1.75;
+    }
+
+    .tool-card .button {
+      align-self: flex-start;
+      margin-top: 22px;
+      min-height: 46px;
+      padding: 0 22px;
+      font-size: .94rem;
+    }
+
     @media (max-width: 760px) {
       .container {
         width: min(100% - 28px, 600px);
@@ -646,7 +702,8 @@
         margin: 0 auto 24px;
       }
 
-      .skills { grid-template-columns: 1fr; }
+      .skills, .tools-grid { grid-template-columns: 1fr; }
+      .tool-card { padding: 24px; }
       .skill { min-height: auto; }
       .cta { padding: 90px 10px; }
 
@@ -787,45 +844,65 @@
       </div>
     </section>
 
-    <!-- Tools：保留原有圖片格式轉換器與壓縮工具，新增反推式出門倒數時間軸 -->
+    <!-- Tools：完整 6 款純瀏覽器實用工具集（檔案三本柱＋設計雙星＋生活反推） -->
     <section id="tools">
       <div class="container">
         <div class="section-label">TOOLS</div>
         <h2>Tools</h2>
-        <div class="about-card">
-          <h3 style="margin: 0 0 12px; font-size: 1.4rem;">
-            圖片格式轉換器
-          </h3>
-          <p>
-            將圖片轉換為 PNG、JPG 或 WebP 格式，並可預覽轉換結果與下載圖片。
-          </p>
-          <a class="button" href="changeimage.html" style="margin-top: 22px;">
-            圖片格式轉換器 ↗
-          </a>
+        <div class="tools-grid">
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">FILE · IMAGE</span>
+              <h3>圖片格式轉換器</h3>
+              <p>將圖片快速轉換為 PNG、JPG 或 WebP 格式，支援畫質調整、即時預覽與本機下載，檔案不上傳伺服器。</p>
+            </div>
+            <a class="button" href="changeimage.html">圖片格式轉換器 ↗</a>
+          </article>
 
-          <div style="margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line);">
-            <h3 style="margin: 0 0 12px; font-size: 1.4rem;">
-              影音、圖檔與 PDF 壓縮工具
-            </h3>
-            <p>
-              壓縮影片、音訊、圖片與 PDF 文件，協助減少檔案大小，方便分享、上傳及儲存。
-            </p>
-            <a class="button" href="zipfile.html" style="margin-top: 22px;">
-              開啟檔案壓縮工具 ↗
-            </a>
-          </div>
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">FILE · COMPRESS</span>
+              <h3>影音、圖檔與 PDF 壓縮工具</h3>
+              <p>壓縮影片、音訊、圖片與 PDF 文件，協助減少檔案大小，方便分享、上傳及儲存。</p>
+            </div>
+            <a class="button" href="zipfile.html">開啟檔案壓縮工具 ↗</a>
+          </article>
 
-          <div style="margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line);">
-            <h3 style="margin: 0 0 12px; font-size: 1.4rem;">
-              出門不遲到・反推時間軸
-            </h3>
-            <p>
-              輸入目標抵達時間，像積木一樣自由設計出門步驟，自動反推最晚準備與出門死線；執行中即時追蹤動態緩衝，提早完成會存進緩衝池，超時立即變色警告。
-            </p>
-            <a class="button" href="departure.html" style="margin-top: 22px;">
-              開啟反推時間軸 ↗
-            </a>
-          </div>
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">FILE · PDF STUDIO</span>
+              <h3>PDF 合併、拆分與排序工具</h3>
+              <p>100% 本機處理多份 PDF 合併、逐頁縮圖預覽、拖曳換序、單頁旋轉、範圍拆分與逐頁打包 ZIP 下載。</p>
+            </div>
+            <a class="button" href="pdftool.html">開啟 PDF 工作台 ↗</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">UI / UX · COLOR</span>
+              <h3>UI/UX 配色與圖片吸色工作站</h3>
+              <p>圖片主色調萃取與像素吸管、6 種和諧配色生成、WCAG 2.1 無障礙對比度檢測自動修正，以及玻璃擬態 CSS 產生器。</p>
+            </div>
+            <a class="button" href="colorstudio.html">開啟配色工作站 ↗</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">DESIGN · QR CODE</span>
+              <h3>客製化 QR Code 設計器</h3>
+              <p>支援網址、Wi-Fi、電子名片與聯絡資訊；自訂漸層色、圓點／菱形像素與中間 Logo，匯出高解析 PNG 與向量 SVG。</p>
+            </div>
+            <a class="button" href="qrcode.html">開啟 QR 設計器 ↗</a>
+          </article>
+
+          <article class="tool-card">
+            <div>
+              <span class="tool-tag">LIFE · PLANNER</span>
+              <h3>出門不遲到・反推時間軸</h3>
+              <p>輸入目標抵達時間，像積木一樣自由設計出門步驟，自動反推最晚準備與出門死線；執行中即時追蹤動態緩衝與變色警示。</p>
+            </div>
+            <a class="button" href="departure.html">開啟反推時間軸 ↗</a>
+          </article>
         </div>
       </div>
     </section>
