@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#081334">
+  <title>UI/UX 配色與圖片吸色工作站｜Color Studio</title>
+  <meta name="description" content="專為網頁與 UI/UX 設計打造的純前端配色工作站：圖片主色調萃取與即時像素吸管、和諧配色生成、WCAG 2.1 無障礙對比度檢測與自動修正、玻璃擬態 CSS 產生器。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="UI/UX 配色與圖片吸色工作站｜Color Studio">
+  <meta property="og:description" content="免上傳圖片、純瀏覽器本機處理：圖片吸色、和諧配色、WCAG 無障礙對比度檢測與玻璃擬態 CSS 程式碼一鍵複製。">
+  <meta property="og:image" content="https://migoli950303.github.io/migoliproject/og.jpg">
+  <meta property="og:url" content="https://migoli950303.github.io/migoliproject/colorstudio.html">
+  <meta property="og:locale" content="zh_TW">
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYRSBB2XY6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VYRSBB2XY6');
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061136;
+      --panel: rgba(13, 30, 75, .82);
+      --panel-soft: rgba(7, 18, 52, .62);
+      --line: rgba(100, 145, 255, .24);
+      --blue: #2868ed;
+      --blue-soft: #7da8ff;
+      --cyan: #00e5bd;
+      --purple: #d58cff;
+      --amber: #ffb84d;
+      --danger: #ff5c7c;
+      --text: #f5f7ff;
+      --muted: #aebde4;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 5%, rgba(35, 92, 224, .28), transparent 42%),
+        radial-gradient(ellipse at 88% 22%, rgba(0, 229, 189, .14), transparent 36%),
+        radial-gradient(ellipse at 55% 92%, rgba(213, 140, 255, .13), transparent 36%),
+        var(--bg);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+
+    .page {
+      width: min(100% - 28px, 1140px);
+      margin: 0 auto;
+      padding: 26px 0 56px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: .03em;
+    }
+
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: .9rem;
+      transition: .2s;
+      white-space: nowrap;
+    }
+
+    .back:hover { color: #fff; border-color: var(--cyan); }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin: 14px 0 26px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      text-transform: uppercase;
+      font-size: .78rem;
+      letter-spacing: .22em;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5.4vw, 3.1rem);
+      margin: 10px 0 10px;
+      line-height: 1.15;
+      background: linear-gradient(110deg, #ffffff, var(--cyan), var(--blue-soft), var(--purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 700px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: clamp(18px, 3.4vw, 28px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      margin-bottom: 20px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      font-size: .84rem;
+      margin: 2px 0 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+
+    .btn-primary {
+      color: #04142d;
+      background: linear-gradient(135deg, #00e5bd, #8af5df);
+      box-shadow: 0 10px 26px rgba(0, 229, 189, .2);
+    }
+
+    .btn-secondary {
+      background: rgba(26, 52, 117, .85);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--cyan); }
+
+    .btn-ghost {
+      color: var(--muted);
+      background: rgba(255, 255, 255, .04);
+      border-color: var(--line);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #fff;
+      border-color: rgba(0, 229, 189, .5);
+    }
+
+    .btn-ghost.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .12);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: .8rem;
+      border-radius: 10px;
+    }
+
+    /* Inputs */
+    input[type="text"], select {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: #091944;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+
+    input[type="text"]:focus, select:focus { border-color: var(--cyan); }
+
+    input[type="color"] {
+      width: 44px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #091944;
+      padding: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    /* 1. Image Eyedropper & Extractor */
+    .extractor-grid {
+      display: grid;
+      grid-template-columns: 1.25fr .95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .image-stage {
+      position: relative;
+      border: 2px dashed rgba(110, 153, 255, .45);
+      border-radius: 18px;
+      background: rgba(5, 16, 48, .55);
+      padding: 12px;
+      text-align: center;
+      transition: .2s;
+    }
+
+    .image-stage.dragover {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .08);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #040d28;
+      display: grid;
+      place-items: center;
+      min-height: 240px;
+      cursor: crosshair;
+    }
+
+    #imgCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 360px;
+      width: auto;
+      height: auto;
+    }
+
+    .loupe-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(5, 13, 38, .86);
+      border: 1px solid rgba(255, 255, 255, .18);
+      font-size: .8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .loupe-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      background: var(--cyan);
+    }
+
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .ratio-bar {
+      display: flex;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, .14);
+    }
+
+    .extracted-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swatch-card {
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      transition: transform .15s ease, border-color .2s ease;
+    }
+
+    .swatch-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 229, 189, .5);
+    }
+
+    .swatch-color {
+      height: 54px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .15);
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 5px 8px;
+      font-size: .72rem;
+      font-weight: 800;
+    }
+
+    .swatch-hex {
+      font-weight: 800;
+      font-size: .9rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .02em;
+    }
+
+    .swatch-rgb {
+      font-size: .74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 7px;
+    }
+
+    .swatch-btns {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .05);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: .74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .15s;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover { color: #fff; border-color: var(--cyan); background: rgba(0, 229, 189, .12); }
+
+    /* 2. Harmony Generator */
+    .harmony-controls {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 18px;
+    }
+
+    .base-color-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .color-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hsl-sliders {
+      display: grid;
+      gap: 8px;
+    }
+
+    .harmony-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .harmony-swatches {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .h-card {
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .h-fill {
+      height: 92px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: filter .15s;
+    }
+
+    .h-fill:hover { filter: brightness(1.06); }
+
+    .h-role {
+      font-size: .72rem;
+      font-weight: 800;
+      opacity: .88;
+      letter-spacing: .04em;
+    }
+
+    .h-hex {
+      font-size: .95rem;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .h-foot {
+      padding: 8px;
+      display: flex;
+      gap: 5px;
+    }
+
+    /* 3. WCAG Contrast Checker */
+    .wcag-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .wcag-inputs {
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pair-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .ratio-display {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(5, 14, 42, .7);
+      border: 1px solid var(--line);
+    }
+
+    .ratio-num {
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .ratio-grade {
+      font-size: .9rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .grade-pass { background: rgba(0, 229, 189, .18); color: var(--cyan); border: 1px solid rgba(0, 229, 189, .5); }
+    .grade-mid { background: rgba(255, 184, 77, .18); color: var(--amber); border: 1px solid rgba(255, 184, 77, .5); }
+    .grade-fail { background: rgba(255, 92, 124, .18); color: #ff9cb0; border: 1px solid rgba(255, 92, 124, .5); }
+
+    .wcag-badges {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .badge-box {
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .035);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .8rem;
+    }
+
+    .badge-tag {
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: .74rem;
+    }
+
+    .badge-tag.ok { background: rgba(0, 229, 189, .2); color: var(--cyan); }
+    .badge-tag.no { background: rgba(255, 92, 124, .2); color: #ff9cb0; }
+
+    .wcag-preview {
+      border-radius: 18px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: background-color .15s, color .15s;
+    }
+
+    .wcag-preview h3 { margin: 0; font-size: 1.55rem; line-height: 1.25; }
+    .wcag-preview p { margin: 0; font-size: .95rem; line-height: 1.7; opacity: .95; }
+
+    .preview-ui-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .preview-chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: .84rem;
+      font-weight: 800;
+      border: 1.5px solid currentColor;
+    }
+
+    .preview-solid-btn {
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: .86rem;
+      font-weight: 800;
+    }
+
+    /* 4. Glassmorphism & Aurora CSS Generator */
+    .glass-grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .glass-stage {
+      position: relative;
+      min-height: 300px;
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      border: 1px solid var(--line);
+      background: #07112b;
+    }
+
+    .orb-bg {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(26px);
+      opacity: .78;
+      pointer-events: none;
+    }
+
+    .orb-bg.a { width: 170px; height: 170px; top: -20px; left: -10px; }
+    .orb-bg.b { width: 190px; height: 190px; bottom: -30px; right: -15px; }
+    .orb-bg.c { width: 120px; height: 120px; top: 45%; left: 55%; }
+
+    .glass-demo-card {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 340px);
+      padding: 22px 24px;
+      color: #ffffff;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .28);
+    }
+
+    .glass-demo-card h4 { margin: 0 0 6px; font-size: 1.15rem; }
+    .glass-demo-card p { margin: 0; font-size: .86rem; color: rgba(240, 246, 255, .86); }
+
+    .glass-controls {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .ctrl-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .code-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #040b24;
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .8rem;
+      line-height: 1.65;
+      color: #c8e6ff;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+
+    /* 5. Saved Palettes */
+    .saved-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .saved-card {
+      padding: 12px;
+      border-radius: 15px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .saved-bar {
+      display: flex;
+      height: 36px;
+      border-radius: 9px;
+      overflow: hidden;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+
+    .saved-bar span { flex: 1; }
+
+    .saved-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: .84rem;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 24, 64, .96);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: .86rem;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, .42);
+      opacity: 0;
+      pointer-events: none;
+      transition: .24s ease;
+      z-index: 60;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      text-align: center;
+      color: #7f91bf;
+      font-size: .8rem;
+      padding-top: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .extractor-grid,
+      .harmony-controls,
+      .wcag-grid,
+      .glass-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .harmony-swatches {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page { width: min(100% - 20px, 1140px); padding-top: 18px; }
+      .brand img { width: 34px; height: 34px; }
+      .brand span { font-size: .92rem; }
+      .extracted-list { grid-template-columns: 1fr 1fr; }
+      .pair-row { grid-template-columns: 1fr; }
+      .ctrl-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="brand" href="index.html" aria-label="返回個人網站首頁">
+        <img src="favicon.png" alt="">
+        <span>migoli 的工具箱</span>
+      </a>
+      <a class="back" href="index.html">← 回首頁</a>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">UI / UX DESIGN STUDIO</div>
+      <h1>UI/UX 配色與圖片吸色工作站</h1>
+      <p>上傳任意圖片自動萃取主色調與像素級吸管取色、生成和諧配色方案、即時檢驗 WCAG 2.1 無障礙對比度，並一鍵產出玻璃擬態與極光漸層 CSS 程式碼。</p>
+    </section>
+
+    <!-- 1. 圖片吸色與主色調萃取 -->
+    <section class="panel" aria-label="圖片主色調萃取與即時像素吸管">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">🎨 圖片主色調萃取 × 像素吸管</h2>
+          <p class="panel-sub">拖曳或上傳圖片（100% 本機處理不上傳），直接點擊圖片畫面即可精準吸色</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="loadDemoImgBtn" type="button">✨ 載入極光示範圖</button>
+          <button class="btn btn-primary btn-sm" id="chooseImgBtn" type="button">📁 上傳圖片</button>
+          <input id="imgFileInput" type="file" accept="image/*" style="display:none;">
+        </div>
+      </div>
+
+      <div class="extractor-grid">
+        <div class="image-stage" id="imageStage">
+          <div class="canvas-box" id="canvasBox" title="移動查看像素色碼，點擊套用為主色">
+            <canvas id="imgCanvas"></canvas>
+            <div class="loupe-badge" id="loupeBadge">
+              <span class="loupe-swatch" id="loupeSwatch"></span>
+              <span id="loupeText">移動滑鼠吸色 · 點擊取色</span>
+            </div>
+          </div>
+          <div class="stage-actions">
+            <span style="font-size:.8rem; color:var(--muted);" id="imgMetaText">已載入內建極光示範畫布，也可以直接拖曳任意圖片進來</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:.92rem;">萃取出的 6 個主色調</strong>
+            <button class="btn btn-ghost btn-sm" id="copyExtractedCssBtn" type="button">📋 複製整組 CSS</button>
+          </div>
+          <div class="ratio-bar" id="ratioBar" aria-label="色彩占比條"></div>
+          <div class="extracted-list" id="extractedList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 和諧配色生成器 -->
+    <section class="panel" aria-label="和諧配色方案生成器">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">🌈 和諧配色生成器</h2>
+          <p class="panel-sub">選定一個基準色，即時推算 UI 常用的配色組合；點擊色票複製或直接送入對比度檢測</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-ghost btn-sm" id="randomColorBtn" type="button">🎲 隨機靈感色</button>
+          <button class="btn btn-secondary btn-sm" id="copyHarmonyCssBtn" type="button">📋 複製 :root 變數</button>
+          <button class="btn btn-primary btn-sm" id="savePaletteBtn" type="button">★ 收藏此組配色</button>
+        </div>
+      </div>
+
+      <div class="harmony-controls">
+        <div class="base-color-box">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="baseHexInput"><span>基準主色 (Base)</span><span id="baseRgbText">RGB(0, 229, 189)</span></label>
+          </div>
+          <div class="color-input-row">
+            <input id="baseColorPicker" type="color" value="#00e5bd" aria-label="選擇基準主色">
+            <input id="baseHexInput" type="text" value="#00E5BD" maxlength="7" aria-label="輸入基準主色 HEX">
+          </div>
+          <div class="hsl-sliders">
+            <div class="field">
+              <label for="hueSlider"><span>色相 Hue</span><span id="hueVal">170°</span></label>
+              <input id="hueSlider" type="range" min="0" max="359" value="170">
+            </div>
+            <div class="field">
+              <label for="satSlider"><span>飽和度 Sat</span><span id="satVal">100%</span></label>
+              <input id="satSlider" type="range" min="0" max="100" value="100">
+            </div>
+            <div class="field">
+              <label for="lightSlider"><span>明度 Light</span><span id="lightVal">45%</span></label>
+              <input id="lightSlider" type="range" min="5" max="95" value="45">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="harmony-tabs" role="tablist" aria-label="配色模式">
+            <button type="button" class="btn btn-ghost btn-sm active" data-harmony="aurora">極光漸層 (Aurora)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-harmony="analogous">類比色 (Analogous)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-harmony="complementary">互補色 (Complementary)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-harmony="split">分裂互補 (Split)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-harmony="triadic">三角配色 (Triadic)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-harmony="mono">單色階梯 (Monochrome)</button>
+          </div>
+          <div class="harmony-swatches" id="harmonySwatches"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. WCAG 2.1 無障礙對比度檢測器 -->
+    <section class="panel" aria-label="WCAG 2.1 無障礙對比度檢測器">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">👁️ WCAG 2.1 無障礙對比度檢測</h2>
+          <p class="panel-sub">精準檢查文字與背景的可讀性是否通過國際 AA / AAA 標準，不達標還可一鍵自動微調亮度</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="autoFixContrastBtn" type="button">✨ 自動修正至 AA 達標</button>
+        </div>
+      </div>
+
+      <div class="wcag-grid">
+        <div class="wcag-inputs">
+          <div class="pair-row">
+            <div class="field">
+              <label for="fgHexInput">文字 / 前景色</label>
+              <div class="color-input-row" style="margin-bottom:0;">
+                <input id="fgPicker" type="color" value="#eef7ff" aria-label="前景色選擇">
+                <input id="fgHexInput" type="text" value="#EEF7FF" maxlength="7" aria-label="前景色 HEX">
+              </div>
+            </div>
+
+            <button class="btn btn-ghost btn-sm" id="swapColorsBtn" type="button" title="對調文字與背景色" style="height:40px;">⇄</button>
+
+            <div class="field">
+              <label for="bgHexInput">底色 / 背景色</label>
+              <div class="color-input-row" style="margin-bottom:0;">
+                <input id="bgPicker" type="color" value="#07111f" aria-label="背景色選擇">
+                <input id="bgHexInput" type="text" value="#07111F" maxlength="7" aria-label="背景色 HEX">
+              </div>
+            </div>
+          </div>
+
+          <div class="ratio-display">
+            <div>
+              <div style="font-size:.78rem; color:var(--muted);">對比度比率 (Contrast Ratio)</div>
+              <div class="ratio-num" id="contrastRatioVal">17.85 : 1</div>
+            </div>
+            <span class="ratio-grade grade-pass" id="contrastGrade">極佳・AAA 通過</span>
+          </div>
+
+          <div class="wcag-badges">
+            <div class="badge-box"><span>AA 一般文字 (≥4.5)</span><span class="badge-tag ok" id="badgeAANorm">PASS</span></div>
+            <div class="badge-box"><span>AAA 一般文字 (≥7.0)</span><span class="badge-tag ok" id="badgeAAANorm">PASS</span></div>
+            <div class="badge-box"><span>AA 大字 / UI (≥3.0)</span><span class="badge-tag ok" id="badgeAALarge">PASS</span></div>
+            <div class="badge-box"><span>AAA 大字 (≥4.5)</span><span class="badge-tag ok" id="badgeAAALarge">PASS</span></div>
+          </div>
+        </div>
+
+        <div class="wcag-preview" id="wcagPreview" style="background:#07111f; color:#eef7ff;">
+          <div>
+            <div style="font-size:.76rem; letter-spacing:.16em; text-transform:uppercase; opacity:.8; margin-bottom:6px;">LIVE UI READABILITY PREVIEW</div>
+            <h3>即時介面閱讀體驗預覽</h3>
+            <p style="margin-top:8px;">
+              這是一段 15px 的標準內文示範。好的 UI 配色除了視覺好看，更要確保在手機螢幕、戶外強光或視力較弱的情況下，依然能輕鬆讀清楚每一個字與按鈕標籤。
+            </p>
+          </div>
+          <div class="preview-ui-row">
+            <span class="preview-solid-btn" id="previewSolidBtn">主要按鈕 CTA</span>
+            <span class="preview-chip">次要標籤 Badge</span>
+            <span style="font-size:.82rem; text-decoration:underline;">文字超連結樣式 →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 玻璃擬態與極光漸層 CSS 產生器 -->
+    <section class="panel" aria-label="玻璃擬態與漸層 CSS 產生器">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">💎 玻璃擬態 × 極光漸層 CSS 產生器</h2>
+          <p class="panel-sub">即時拖動參數調出專屬 Glassmorphism 卡片質感，複製即貼進你的網頁專案</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="copyGlassCssBtn" type="button">📋 複製 CSS 程式碼</button>
+      </div>
+
+      <div class="glass-grid">
+        <div class="glass-stage" id="glassStage">
+          <div class="orb-bg a" id="glassOrbA"></div>
+          <div class="orb-bg b" id="glassOrbB"></div>
+          <div class="orb-bg c" id="glassOrbC"></div>
+          <div class="glass-demo-card" id="glassDemoCard">
+            <div style="font-size:.72rem; letter-spacing:.18em; opacity:.8; margin-bottom:6px;">GLASSMORPHISM CARD</div>
+            <h4>migoli 玻璃擬態預覽卡</h4>
+            <p>拖動右側的模糊度、透明度與邊框參數，即時檢視毛玻璃在彩色極光背景上的光澤層次。</p>
+          </div>
+        </div>
+
+        <div class="glass-controls">
+          <div class="ctrl-2">
+            <div class="field">
+              <label for="glassBlur"><span>背景模糊 Blur</span><span id="glassBlurVal">16 px</span></label>
+              <input id="glassBlur" type="range" min="0" max="40" value="16">
+            </div>
+            <div class="field">
+              <label for="glassAlpha"><span>卡片透明度</span><span id="glassAlphaVal">18%</span></label>
+              <input id="glassAlpha" type="range" min="2" max="65" value="18">
+            </div>
+          </div>
+
+          <div class="ctrl-2">
+            <div class="field">
+              <label for="glassBorder"><span>高光邊框透明度</span><span id="glassBorderVal">24%</span></label>
+              <input id="glassBorder" type="range" min="0" max="70" value="24">
+            </div>
+            <div class="field">
+              <label for="glassRadius"><span>圓角 Radius</span><span id="glassRadiusVal">22 px</span></label>
+              <input id="glassRadius" type="range" min="4" max="40" value="22">
+            </div>
+          </div>
+
+          <div class="ctrl-2">
+            <div class="field">
+              <label for="glassTintPicker"><span>玻璃基底色</span></label>
+              <div class="color-input-row" style="margin-bottom:0;">
+                <input id="glassTintPicker" type="color" value="#12285a" aria-label="玻璃基底色">
+                <input id="glassTintHex" type="text" value="#12285A" maxlength="7">
+              </div>
+            </div>
+            <div class="field">
+              <label for="gradAngle"><span>漸層角度</span><span id="gradAngleVal">135°</span></label>
+              <input id="gradAngle" type="range" min="0" max="360" value="135">
+            </div>
+          </div>
+
+          <div class="ctrl-2">
+            <div class="field">
+              <label for="gradColor1"><span>極光漸層色 A</span></label>
+              <input id="gradColor1" type="color" value="#00e5bd" style="width:100%;">
+            </div>
+            <div class="field">
+              <label for="gradColor2"><span>極光漸層色 B</span></label>
+              <input id="gradColor2" type="color" value="#8a6bff" style="width:100%;">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <pre class="code-box" id="glassCssOutput"></pre>
+    </section>
+
+    <!-- 5. 我的本機色票收藏庫 -->
+    <section class="panel" aria-label="本機色票收藏庫">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">⭐ 我的收藏色票庫</h2>
+          <p class="panel-sub">點擊任一組收藏立刻套回上方工作站（資料僅存於瀏覽器 localStorage）</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="clearSavedBtn" type="button">清空收藏</button>
+      </div>
+      <div class="saved-grid" id="savedGrid"></div>
+    </section>
+
+    <footer>純瀏覽器本機運算 · 圖片與配色收藏皆不會上傳伺服器</footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'migoli_colorstudio_v1';
+    const $ = id => document.getElementById(id);
+
+    /* ================= 色彩數學工具 ================= */
+    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+    function normalizeHex(str) {
+      if (!str) return null;
+      let s = str.trim().replace(/^#/, '');
+      if (/^[0-9a-fA-F]{3}$/.test(s)) {
+        s = s.split('').map(c => c + c).join('');
+      }
+      if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+      return '#' + s.toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+      const n = normalizeHex(hex) || '#000000';
+      return {
+        r: parseInt(n.slice(1, 3), 16),
+        g: parseInt(n.slice(3, 5), 16),
+        b: parseInt(n.slice(5, 7), 16)
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      const toH = n => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');
+      return ('#' + toH(r) + toH(g) + toH(b)).toUpperCase();
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = ((g - b) / d + (g < b ? 6 : 0)); break;
+          case g: h = ((b - r) / d + 2); break;
+          case b: h = ((r - g) / d + 4); break;
+        }
+        h /= 6;
+      }
+      return { h: Math.round(h * 360) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      s = clamp(s, 0, 100) / 100;
+      l = clamp(l, 0, 100) / 100;
+      if (s === 0) {
+        const v = Math.round(l * 255);
+        return { r: v, g: v, b: v };
+      }
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      return {
+        r: Math.round(hue2rgb(p, q, h + 1/3) * 255),
+        g: Math.round(hue2rgb(p, q, h) * 255),
+        b: Math.round(hue2rgb(p, q, h - 1/3) * 255)
+      };
+    }
+
+    function hslToHex(h, s, l) {
+      const { r, g, b } = hslToRgb(h, s, l);
+      return rgbToHex(r, g, b);
+    }
+
+    function relativeLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const lin = [r, g, b].map(c => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    }
+
+    function contrastRatio(hex1, hex2) {
+      const l1 = relativeLuminance(hex1);
+      const l2 = relativeLuminance(hex2);
+      const lighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    function readableTextOn(bgHex) {
+      return relativeLuminance(bgHex) > 0.36 ? '#07111F' : '#F5F7FF';
+    }
+
+    /* ================= Toast & Clipboard ================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function copyText(text, label) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(label || `已複製：${text}`);
+      } catch (e) {
+        showToast('無法自動複製，請手動選取複製');
+      }
+    }
+
+    /* ================= 狀態 ================= */
+    let state = {
+      baseHex: '#00E5BD',
+      harmonyMode: 'aurora',
+      fgHex: '#EEF7FF',
+      bgHex: '#07111F',
+      extracted: [],
+      harmonyColors: [],
+      savedPalettes: []
+    };
+
+    const DEFAULT_SAVED = [
+      { id: 'def1', name: 'migoli 極光夜空', base: '#00E5BD', colors: ['#07111F', '#00E5BD', '#7DA8FF', '#D58CFF', '#EEF7FF'] },
+      { id: 'def2', name: '霓虹賽博 Synthwave', base: '#FF45D8', colors: ['#10051F', '#FF45D8', '#00F5FF', '#FAFF00', '#F5F0FF'] }
+    ];
+
+    function loadSavedPalettes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.savedPalettes)) {
+            state.savedPalettes = parsed.savedPalettes;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.savedPalettes = JSON.parse(JSON.stringify(DEFAULT_SAVED));
+    }
+
+    function savePalettesToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedPalettes: state.savedPalettes }));
+      } catch (e) {}
+    }
+
+    /* ================= 1. 圖片吸色與 K-Means 主色調萃取 ================= */
+    const imgCanvas = $('imgCanvas');
+    const imgCtx = imgCanvas.getContext('2d', { willReadFrequently: true });
+
+    function drawDemoAuroraImage() {
+      const w = 640, h = 380;
+      imgCanvas.width = w;
+      imgCanvas.height = h;
+      const g = imgCtx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#07112e');
+      g.addColorStop(0.55, '#122b66');
+      g.addColorStop(1, '#221048');
+      imgCtx.fillStyle = g;
+      imgCtx.fillRect(0, 0, w, h);
+
+      const blobs = [
+        { x: 140, y: 110, r: 170, c1: 'rgba(0, 229, 189, 0.92)', c2: 'rgba(0, 229, 189, 0)' },
+        { x: 470, y: 120, r: 190, c1: 'rgba(125, 168, 255, 0.88)', c2: 'rgba(125, 168, 255, 0)' },
+        { x: 430, y: 310, r: 180, c1: 'rgba(213, 140, 255, 0.85)', c2: 'rgba(213, 140, 255, 0)' },
+        { x: 180, y: 320, r: 150, c1: 'rgba(255, 118, 178, 0.72)', c2: 'rgba(255, 118, 178, 0)' }
+      ];
+      blobs.forEach(b => {
+        const rg = imgCtx.createRadialGradient(b.x, b.y, 12, b.x, b.y, b.r);
+        rg.addColorStop(0, b.c1);
+        rg.addColorStop(1, b.c2);
+        imgCtx.fillStyle = rg;
+        imgCtx.fillRect(0, 0, w, h);
+      });
+
+      // Crisp geometric glass accents
+      imgCtx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      imgCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      imgCtx.lineWidth = 2;
+      imgCtx.beginPath();
+      imgCtx.arc(320, 190, 74, 0, Math.PI * 2);
+      imgCtx.fill();
+      imgCtx.stroke();
+
+      $('imgMetaText').textContent = '內建極光示範畫布 (640 × 380) · 移動滑鼠可吸色，也可直接拖曳圖片替換';
+      extractPaletteFromCanvas();
+    }
+
+    function loadUserImage(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('請選擇有效的圖片檔案（PNG / JPG / WebP）');
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900, maxH = 600;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const scale = Math.min(1, maxW / w, maxH / h);
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        imgCanvas.width = w;
+        imgCanvas.height = h;
+        imgCtx.clearRect(0, 0, w, h);
+        imgCtx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        $('imgMetaText').textContent = `${file.name}（原圖 ${img.naturalWidth} × ${img.naturalHeight} px）· 點擊畫面即可吸色`;
+        extractPaletteFromCanvas();
+        showToast('已完成主色調萃取！');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('無法讀取這張圖片，請嘗試其他檔案');
+      };
+      img.src = url;
+    }
+
+    function extractPaletteFromCanvas(k = 6) {
+      const w = imgCanvas.width, h = imgCanvas.height;
+      if (!w || !h) return;
+      const data = imgCtx.getImageData(0, 0, w, h).data;
+      const samples = [];
+      const stride = Math.max(1, Math.floor((w * h) / 2600));
+      for (let p = 0; p < w * h; p += stride) {
+        const idx = p * 4;
+        if (data[idx + 3] < 120) continue;
+        samples.push([data[idx], data[idx + 1], data[idx + 2]]);
+      }
+      if (samples.length === 0) return;
+
+      // K-means++ deterministic-ish initialization for well-separated palette
+      const centers = [samples[Math.floor(samples.length / 2)].slice()];
+      while (centers.length < k && centers.length < samples.length) {
+        let bestSample = samples[0];
+        let bestDist = -1;
+        for (let i = 0; i < samples.length; i += 3) {
+          const s = samples[i];
+          let minD = Infinity;
+          for (const c of centers) {
+            const d = (s[0]-c[0])**2 + (s[1]-c[1])**2 + (s[2]-c[2])**2;
+            if (d < minD) minD = d;
+          }
+          if (minD > bestDist) {
+            bestDist = minD;
+            bestSample = s;
+          }
+        }
+        centers.push(bestSample.slice());
+      }
+
+      const counts = new Array(centers.length).fill(0);
+      for (let iter = 0; iter < 8; iter++) {
+        const sums = centers.map(() => [0, 0, 0]);
+        counts.fill(0);
+        for (const s of samples) {
+          let bestIdx = 0, minD = Infinity;
+          for (let j = 0; j < centers.length; j++) {
+            const c = centers[j];
+            const d = (s[0]-c[0])**2 + (s[1]-c[1])**2 + (s[2]-c[2])**2;
+            if (d < minD) { minD = d; bestIdx = j; }
+          }
+          sums[bestIdx][0] += s[0];
+          sums[bestIdx][1] += s[1];
+          sums[bestIdx][2] += s[2];
+          counts[bestIdx]++;
+        }
+        for (let j = 0; j < centers.length; j++) {
+          if (counts[j] > 0) {
+            centers[j][0] = sums[j][0] / counts[j];
+            centers[j][1] = sums[j][1] / counts[j];
+            centers[j][2] = sums[j][2] / counts[j];
+          }
+        }
+      }
+
+      const total = counts.reduce((a, b) => a + b, 0) || 1;
+      const items = centers
+        .map((c, idx) => ({
+          hex: rgbToHex(c[0], c[1], c[2]),
+          rgb: `${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}`,
+          pct: Math.round((counts[idx] / total) * 100)
+        }))
+        .filter(item => item.pct > 0)
+        .sort((a, b) => b.pct - a.pct);
+
+      state.extracted = items;
+      renderExtractedPalette();
+    }
+
+    function renderExtractedPalette() {
+      const bar = $('ratioBar');
+      const list = $('extractedList');
+      bar.innerHTML = '';
+      list.innerHTML = '';
+
+      state.extracted.forEach(item => {
+        const seg = document.createElement('div');
+        seg.style.width = `${Math.max(4, item.pct)}%`;
+        seg.style.background = item.hex;
+        seg.title = `${item.hex} (${item.pct}%)`;
+        bar.appendChild(seg);
+
+        const card = document.createElement('div');
+        card.className = 'swatch-card';
+        const txtColor = readableTextOn(item.hex);
+
+        card.innerHTML = `
+          <div class="swatch-color" style="background:${item.hex}; color:${txtColor};" title="點擊複製 HEX">${item.pct}%</div>
+          <div class="swatch-hex">${item.hex}</div>
+          <div class="swatch-rgb">RGB(${item.rgb})</div>
+          <div class="swatch-btns">
+            <button type="button" class="mini-btn act-base">設為主色</button>
+            <button type="button" class="mini-btn act-fg">文字</button>
+            <button type="button" class="mini-btn act-bg">背景</button>
+          </div>
+        `;
+
+        card.querySelector('.swatch-color').addEventListener('click', () => copyText(item.hex));
+        card.querySelector('.act-base').addEventListener('click', () => {
+          setBaseColor(item.hex);
+          showToast(`已套用 ${item.hex} 為基準主色`);
+        });
+        card.querySelector('.act-fg').addEventListener('click', () => {
+          setContrastPair(item.hex, state.bgHex);
+          showToast(`已設 ${item.hex} 為對比度文字色`);
+        });
+        card.querySelector('.act-bg').addEventListener('click', () => {
+          setContrastPair(state.fgHex, item.hex);
+          showToast(`已設 ${item.hex} 為對比度背景色`);
+        });
+        list.appendChild(card);
+      });
+    }
+
+    function pickPixelFromEvent(e) {
+      const rect = imgCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const x = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * imgCanvas.width), 0, imgCanvas.width - 1);
+      const y = clamp(Math.floor(((e.clientY - rect.top) / rect.height) * imgCanvas.height), 0, imgCanvas.height - 1);
+      const px = imgCtx.getImageData(x, y, 1, 1).data;
+      return {
+        hex: rgbToHex(px[0], px[1], px[2]),
+        rgb: `${px[0]}, ${px[1]}, ${px[2]}`
+      };
+    }
+
+    imgCanvas.addEventListener('mousemove', (e) => {
+      const picked = pickPixelFromEvent(e);
+      if (!picked) return;
+      $('loupeSwatch').style.background = picked.hex;
+      $('loupeText').textContent = `${picked.hex} · RGB(${picked.rgb})`;
+    });
+
+    imgCanvas.addEventListener('click', (e) => {
+      const picked = pickPixelFromEvent(e);
+      if (!picked) return;
+      setBaseColor(picked.hex);
+      copyText(picked.hex, `已吸取 ${picked.hex} 並設為主色（同時複製 HEX）`);
+    });
+
+    /* ================= 2. 和諧配色生成 ================= */
+    function generateHarmony(baseHex, mode) {
+      const { r, g, b } = hexToRgb(baseHex);
+      const { h, s, l } = rgbToHsl(r, g, b);
+      const sat = Math.max(25, s);
+
+      if (mode === 'aurora') {
+        return [
+          { role: '深色底圖', hex: hslToHex((h + 22) % 360, clamp(sat, 35, 72), 11) },
+          { role: '基準主色', hex: baseHex },
+          { role: '極光輔色', hex: hslToHex((h + 44) % 360, clamp(sat, 55, 95), clamp(l + 10, 48, 72)) },
+          { role: '霓虹點綴', hex: hslToHex((h + 115) % 360, clamp(sat, 58, 95), clamp(l + 14, 55, 76)) },
+          { role: '高亮文字', hex: hslToHex((h + 10) % 360, 42, 94) }
+        ];
+      }
+      if (mode === 'analogous') {
+        return [
+          { role: '類比 -45°', hex: hslToHex(h - 45, sat, clamp(l - 8, 22, 72)) },
+          { role: '類比 -22°', hex: hslToHex(h - 22, sat, l) },
+          { role: '基準主色',  hex: baseHex },
+          { role: '類比 +22°', hex: hslToHex(h + 22, sat, l) },
+          { role: '類比 +45°', hex: hslToHex(h + 45, sat, clamp(l + 10, 30, 82)) }
+        ];
+      }
+      if (mode === 'complementary') {
+        return [
+          { role: '主色深調', hex: hslToHex(h, sat, clamp(l - 22, 12, 42)) },
+          { role: '基準主色', hex: baseHex },
+          { role: '主色亮調', hex: hslToHex(h, clamp(sat - 10, 20, 90), clamp(l + 24, 65, 90)) },
+          { role: '互補焦點', hex: hslToHex(h + 180, sat, l) },
+          { role: '互補深調', hex: hslToHex(h + 180, sat, clamp(l - 18, 16, 48)) }
+        ];
+      }
+      if (mode === 'split') {
+        return [
+          { role: '主色深調', hex: hslToHex(h, sat, clamp(l - 20, 12, 45)) },
+          { role: '基準主色', hex: baseHex },
+          { role: '分裂 +150°', hex: hslToHex(h + 150, sat, l) },
+          { role: '分裂 +210°', hex: hslToHex(h + 210, sat, l) },
+          { role: '柔和淺色', hex: hslToHex(h + 180, 35, 90) }
+        ];
+      }
+      if (mode === 'triadic') {
+        return [
+          { role: '主色深調', hex: hslToHex(h, sat, clamp(l - 24, 10, 40)) },
+          { role: '基準主色', hex: baseHex },
+          { role: '三角 +120°', hex: hslToHex(h + 120, sat, l) },
+          { role: '三角 +240°', hex: hslToHex(h + 240, sat, l) },
+          { role: '高對比淺色', hex: hslToHex(h, 30, 94) }
+        ];
+      }
+      // mono
+      return [
+        { role: '900 極深', hex: hslToHex(h, clamp(sat, 25, 75), 14) },
+        { role: '700 深色', hex: hslToHex(h, sat, 28) },
+        { role: '500 主色', hex: baseHex },
+        { role: '300 淺色', hex: hslToHex(h, clamp(sat - 8, 20, 95), 72) },
+        { role: '100 極淺', hex: hslToHex(h, clamp(sat - 20, 15, 70), 92) }
+      ];
+    }
+
+    function setBaseColor(hex, syncSliders = true) {
+      const norm = normalizeHex(hex);
+      if (!norm) return;
+      state.baseHex = norm;
+      const { r, g, b } = hexToRgb(norm);
+      const { h, s, l } = rgbToHsl(r, g, b);
+
+      $('baseColorPicker').value = norm;
+      if (document.activeElement !== $('baseHexInput')) $('baseHexInput').value = norm;
+      $('baseRgbText').textContent = `RGB(${r}, ${g}, ${b})`;
+
+      if (syncSliders) {
+        $('hueSlider').value = h;
+        $('satSlider').value = s;
+        $('lightSlider').value = l;
+      }
+      $('hueVal').textContent = `${$('hueSlider').value}°`;
+      $('satVal').textContent = `${$('satSlider').value}%`;
+      $('lightVal').textContent = `${$('lightSlider').value}%`;
+
+      renderHarmony();
+    }
+
+    function renderHarmony() {
+      state.harmonyColors = generateHarmony(state.baseHex, state.harmonyMode);
+      const wrap = $('harmonySwatches');
+      wrap.innerHTML = '';
+
+      state.harmonyColors.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'h-card';
+        const txt = readableTextOn(c.hex);
+
+        card.innerHTML = `
+          <div class="h-fill" style="background:${c.hex}; color:${txt};" title="點擊複製色碼">
+            <span class="h-role">${c.role}</span>
+            <span class="h-hex">${c.hex}</span>
+          </div>
+          <div class="h-foot">
+            <button type="button" class="mini-btn h-fg">文字</button>
+            <button type="button" class="mini-btn h-bg">背景</button>
+          </div>
+        `;
+
+        card.querySelector('.h-fill').addEventListener('click', () => copyText(c.hex));
+        card.querySelector('.h-fg').addEventListener('click', () => {
+          setContrastPair(c.hex, state.bgHex);
+          showToast(`已設 ${c.hex} 為文字色`);
+        });
+        card.querySelector('.h-bg').addEventListener('click', () => {
+          setContrastPair(state.fgHex, c.hex);
+          showToast(`已設 ${c.hex} 為背景色`);
+        });
+        wrap.appendChild(card);
+      });
+    }
+
+    /* ================= 3. WCAG 對比度檢測與自動修正 ================= */
+    function setContrastPair(fg, bg) {
+      const nfg = normalizeHex(fg);
+      const nbg = normalizeHex(bg);
+      if (nfg) {
+        state.fgHex = nfg;
+        $('fgPicker').value = nfg;
+        if (document.activeElement !== $('fgHexInput')) $('fgHexInput').value = nfg;
+      }
+      if (nbg) {
+        state.bgHex = nbg;
+        $('bgPicker').value = nbg;
+        if (document.activeElement !== $('bgHexInput')) $('bgHexInput').value = nbg;
+      }
+      updateContrastUI();
+    }
+
+    function updateContrastUI() {
+      const ratio = contrastRatio(state.fgHex, state.bgHex);
+      $('contrastRatioVal').textContent = `${ratio.toFixed(2)} : 1`;
+
+      const aaNorm = ratio >= 4.5;
+      const aaaNorm = ratio >= 7.0;
+      const aaLarge = ratio >= 3.0;
+      const aaaLarge = ratio >= 4.5;
+
+      const setB = (id, ok) => {
+        const el = $(id);
+        el.textContent = ok ? 'PASS' : 'FAIL';
+        el.className = 'badge-tag ' + (ok ? 'ok' : 'no');
+      };
+      setB('badgeAANorm', aaNorm);
+      setB('badgeAAANorm', aaaNorm);
+      setB('badgeAALarge', aaLarge);
+      setB('badgeAAALarge', aaaLarge);
+
+      const grade = $('contrastGrade');
+      if (aaaNorm) {
+        grade.textContent = '極佳・AAA 通過';
+        grade.className = 'ratio-grade grade-pass';
+      } else if (aaNorm) {
+        grade.textContent = '良好・AA 通過';
+        grade.className = 'ratio-grade grade-pass';
+      } else if (aaLarge) {
+        grade.textContent = '僅適合大字 / 圖示';
+        grade.className = 'ratio-grade grade-mid';
+      } else {
+        grade.textContent = '對比不足・建議調整';
+        grade.className = 'ratio-grade grade-fail';
+      }
+
+      const prev = $('wcagPreview');
+      prev.style.backgroundColor = state.bgHex;
+      prev.style.color = state.fgHex;
+      const solidBtn = $('previewSolidBtn');
+      solidBtn.style.backgroundColor = state.fgHex;
+      solidBtn.style.color = state.bgHex;
+    }
+
+    function autoFixContrast() {
+      const cur = contrastRatio(state.fgHex, state.bgHex);
+      if (cur >= 4.5) {
+        showToast('目前對比度已經通過 AA 標準囉！');
+        return;
+      }
+      const { r, g, b } = hexToRgb(state.fgHex);
+      const { h, s, l } = rgbToHsl(r, g, b);
+      // 測試所有明度，找出最接近原本明度且達標 AA (≥4.65) 的色票；若都不夠則取最高對比
+      let bestPass = null, bestPassDiff = Infinity;
+      let fallbackHex = '#FFFFFF', fallbackRatio = 0;
+      for (let testL = 0; testL <= 100; testL++) {
+        const cand = hslToHex(h, s, testL);
+        const cr = contrastRatio(cand, state.bgHex);
+        if (cr > fallbackRatio) {
+          fallbackRatio = cr;
+          fallbackHex = cand;
+        }
+        if (cr >= 4.65 && Math.abs(testL - l) < bestPassDiff) {
+          bestPassDiff = Math.abs(testL - l);
+          bestPass = cand;
+        }
+      }
+      const chosen = bestPass || fallbackHex;
+      setContrastPair(chosen, state.bgHex);
+      showToast(`已微調文字色為 ${chosen}（對比度 ${contrastRatio(chosen, state.bgHex).toFixed(2)}:1）`);
+    }
+
+    /* ================= 4. 玻璃擬態與極光漸層 CSS 產生器 ================= */
+    function updateGlassGenerator() {
+      const blur = Number($('glassBlur').value);
+      const alpha = (Number($('glassAlpha').value) / 100).toFixed(2);
+      const borderAlpha = (Number($('glassBorder').value) / 100).toFixed(2);
+      const radius = Number($('glassRadius').value);
+      const angle = Number($('gradAngle').value);
+      const tint = normalizeHex($('glassTintHex').value) || '#12285A';
+      const c1 = $('gradColor1').value;
+      const c2 = $('gradColor2').value;
+      const { r, g, b } = hexToRgb(tint);
+
+      $('glassBlurVal').textContent = `${blur} px`;
+      $('glassAlphaVal').textContent = `${$('glassAlpha').value}%`;
+      $('glassBorderVal').textContent = `${$('glassBorder').value}%`;
+      $('glassRadiusVal').textContent = `${radius} px`;
+      $('gradAngleVal').textContent = `${angle}°`;
+
+      $('glassOrbA').style.background = c1;
+      $('glassOrbB').style.background = c2;
+      $('glassOrbC').style.background = `linear-gradient(${angle}deg, ${c1}, ${c2})`;
+
+      const card = $('glassDemoCard');
+      card.style.background = `linear-gradient(${angle}deg, rgba(${r}, ${g}, ${b}, ${alpha}), rgba(255, 255, 255, ${(Number(alpha) * 0.45).toFixed(2)}))`;
+      card.style.backdropFilter = `blur(${blur}px) saturate(140%)`;
+      card.style.webkitBackdropFilter = `blur(${blur}px) saturate(140%)`;
+      card.style.border = `1px solid rgba(255, 255, 255, ${borderAlpha})`;
+      card.style.borderRadius = `${radius}px`;
+
+      const cssCode = `.glass-card {
+  background: linear-gradient(${angle}deg, rgba(${r}, ${g}, ${b}, ${alpha}), rgba(255, 255, 255, ${(Number(alpha) * 0.45).toFixed(2)}));
+  backdrop-filter: blur(${blur}px) saturate(140%);
+  -webkit-backdrop-filter: blur(${blur}px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, ${borderAlpha});
+  border-radius: ${radius}px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+}
+
+.aurora-accent {
+  background: linear-gradient(${angle}deg, ${c1}, ${c2});
+}`;
+      $('glassCssOutput').textContent = cssCode;
+    }
+
+    /* ================= 5. 收藏色票庫 ================= */
+    function renderSavedPalettes() {
+      const grid = $('savedGrid');
+      grid.innerHTML = '';
+      if (state.savedPalettes.length === 0) {
+        grid.innerHTML = '<div style="color:var(--muted); font-size:.86rem;">目前還沒有收藏色票，點上方「★ 收藏此組配色」即可保存。</div>';
+        return;
+      }
+
+      state.savedPalettes.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'saved-card';
+        const bar = document.createElement('div');
+        bar.className = 'saved-bar';
+        bar.title = '點擊套用此組配色';
+        p.colors.forEach(hex => {
+          const sp = document.createElement('span');
+          sp.style.background = hex;
+          bar.appendChild(sp);
+        });
+        bar.addEventListener('click', () => {
+          setBaseColor(p.base || p.colors[1] || p.colors[0]);
+          if (p.colors.length >= 2) {
+            setContrastPair(p.colors[p.colors.length - 1], p.colors[0]);
+          }
+          showToast(`已套用收藏：${p.name}`);
+        });
+
+        const foot = document.createElement('div');
+        foot.className = 'saved-foot';
+        const nameEl = document.createElement('span');
+        nameEl.textContent = p.name;
+
+        const btns = document.createElement('div');
+        btns.style.display = 'flex';
+        btns.style.gap = '4px';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'mini-btn';
+        copyBtn.textContent = '複製';
+        copyBtn.addEventListener('click', () => copyText(p.colors.join(', '), `已複製 ${p.name} 的全部 HEX`));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mini-btn';
+        delBtn.textContent = '✕';
+        delBtn.title = '刪除此收藏';
+        delBtn.addEventListener('click', () => {
+          state.savedPalettes = state.savedPalettes.filter(item => item.id !== p.id);
+          savePalettesToStorage();
+          renderSavedPalettes();
+          showToast(`已移除：${p.name}`);
+        });
+
+        btns.appendChild(copyBtn);
+        btns.appendChild(delBtn);
+        foot.appendChild(nameEl);
+        foot.appendChild(btns);
+        card.appendChild(bar);
+        card.appendChild(foot);
+        grid.appendChild(card);
+      });
+    }
+
+    /* ================= 事件綁定 ================= */
+    $('chooseImgBtn').addEventListener('click', () => $('imgFileInput').click());
+    $('imgFileInput').addEventListener('change', (e) => loadUserImage(e.target.files[0]));
+    $('loadDemoImgBtn').addEventListener('click', () => {
+      drawDemoAuroraImage();
+      showToast('已恢復內建極光示範圖');
+    });
+
+    const stage = $('imageStage');
+    ['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => {
+      e.preventDefault();
+      stage.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(ev => stage.addEventListener(ev, e => {
+      e.preventDefault();
+      stage.classList.remove('dragover');
+    }));
+    stage.addEventListener('drop', e => {
+      const f = e.dataTransfer.files[0];
+      if (f) loadUserImage(f);
+    });
+
+    $('copyExtractedCssBtn').addEventListener('click', () => {
+      if (!state.extracted.length) return;
+      const lines = state.extracted.map((c, i) => `  --img-color-${i + 1}: ${c.hex}; /* ${c.pct}% */`).join('\n');
+      copyText(`:root {\n${lines}\n}`, '已複製圖片萃取的 CSS 變數！');
+    });
+
+    $('baseColorPicker').addEventListener('input', (e) => setBaseColor(e.target.value));
+    $('baseHexInput').addEventListener('input', (e) => {
+      const n = normalizeHex(e.target.value);
+      if (n) setBaseColor(n);
+    });
+    ['hueSlider', 'satSlider', 'lightSlider'].forEach(id => {
+      $(id).addEventListener('input', () => {
+        const hex = hslToHex(Number($('hueSlider').value), Number($('satSlider').value), Number($('lightSlider').value));
+        setBaseColor(hex, false);
+      });
+    });
+
+    document.querySelectorAll('[data-harmony]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.harmonyMode = btn.dataset.harmony;
+        document.querySelectorAll('[data-harmony]').forEach(b => b.classList.toggle('active', b === btn));
+        renderHarmony();
+      });
+    });
+
+    $('randomColorBtn').addEventListener('click', () => {
+      const hex = hslToHex(Math.floor(Math.random() * 360), 65 + Math.floor(Math.random() * 30), 42 + Math.floor(Math.random() * 20));
+      setBaseColor(hex);
+      showToast(`已切換隨機靈感主色：${hex}`);
+    });
+
+    $('copyHarmonyCssBtn').addEventListener('click', () => {
+      const lines = state.harmonyColors.map((c, i) => `  --palette-${i + 1}: ${c.hex}; /* ${c.role} */`).join('\n');
+      copyText(`:root {\n${lines}\n}`, '已複製和諧配色 :root CSS 變數！');
+    });
+
+    $('savePaletteBtn').addEventListener('click', () => {
+      const name = prompt('請幫這組配色取個名字：', `配色 ${state.baseHex}`);
+      if (!name || !name.trim()) return;
+      state.savedPalettes.unshift({
+        id: 'pal_' + Date.now().toString(36),
+        name: name.trim().slice(0, 22),
+        base: state.baseHex,
+        colors: state.harmonyColors.map(c => c.hex)
+      });
+      savePalettesToStorage();
+      renderSavedPalettes();
+      showToast(`已收藏配色：${name.trim()}`);
+    });
+
+    $('fgPicker').addEventListener('input', (e) => setContrastPair(e.target.value, state.bgHex));
+    $('bgPicker').addEventListener('input', (e) => setContrastPair(state.fgHex, e.target.value));
+    $('fgHexInput').addEventListener('input', (e) => {
+      const n = normalizeHex(e.target.value);
+      if (n) setContrastPair(n, state.bgHex);
+    });
+    $('bgHexInput').addEventListener('input', (e) => {
+      const n = normalizeHex(e.target.value);
+      if (n) setContrastPair(state.fgHex, n);
+    });
+    $('swapColorsBtn').addEventListener('click', () => setContrastPair(state.bgHex, state.fgHex));
+    $('autoFixContrastBtn').addEventListener('click', autoFixContrast);
+
+    ['glassBlur', 'glassAlpha', 'glassBorder', 'glassRadius', 'gradAngle', 'gradColor1', 'gradColor2'].forEach(id => {
+      $(id).addEventListener('input', updateGlassGenerator);
+    });
+    $('glassTintPicker').addEventListener('input', (e) => {
+      $('glassTintHex').value = e.target.value.toUpperCase();
+      updateGlassGenerator();
+    });
+    $('glassTintHex').addEventListener('input', (e) => {
+      const n = normalizeHex(e.target.value);
+      if (n) {
+        $('glassTintPicker').value = n;
+        updateGlassGenerator();
+      }
+    });
+    $('copyGlassCssBtn').addEventListener('click', () => copyText($('glassCssOutput').textContent, '已複製玻璃擬態與極光漸層 CSS！'));
+
+    $('clearSavedBtn').addEventListener('click', () => {
+      if (state.savedPalettes.length === 0) return;
+      if (!confirm('確定要清空全部收藏色票嗎？')) return;
+      state.savedPalettes = [];
+      savePalettesToStorage();
+      renderSavedPalettes();
+      showToast('已清空色票收藏庫');
+    });
+
+    /* ================= 初始化 ================= */
+    loadSavedPalettes();
+    drawDemoAuroraImage();
+    setBaseColor(state.baseHex);
+    setContrastPair(state.fgHex, state.bgHex);
+    updateGlassGenerator();
+    renderSavedPalettes();
+  </script>
+</body>
+</html>

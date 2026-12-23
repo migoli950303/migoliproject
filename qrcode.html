@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#081334">
+  <title>客製化 QR Code 設計器｜QR Studio</title>
+  <meta name="description" content="免費、免上傳的客製化 QR Code 設計器：支援網址、Wi-Fi、聯絡名片與 Email，可自訂極光漸層色、圓點／菱形樣式、中間嵌入 Logo 或徽章，一鍵匯出高解析 PNG 與向量 SVG。">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="客製化 QR Code 設計器｜QR Studio">
+  <meta property="og:description" content="高顏值純前端 QR Code 設計器：支援漸層色、圓點樣式、自訂 Logo 嵌入與高解析 PNG / SVG 向量匯出。">
+  <meta property="og:image" content="https://migoli950303.github.io/migoliproject/og.jpg">
+  <meta property="og:url" content="https://migoli950303.github.io/migoliproject/qrcode.html">
+  <meta property="og:locale" content="zh_TW">
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYRSBB2XY6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VYRSBB2XY6');
+  </script>
+
+  <!-- 純前端 QR 矩陣演算法（僅載入核心，內容完全在瀏覽器本機生成） -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"
+          onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';document.head.appendChild(s);"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061136;
+      --panel: rgba(13, 30, 75, .82);
+      --panel-soft: rgba(7, 18, 52, .62);
+      --line: rgba(100, 145, 255, .24);
+      --blue: #2868ed;
+      --blue-soft: #7da8ff;
+      --cyan: #00e5bd;
+      --purple: #d58cff;
+      --amber: #ffb84d;
+      --danger: #ff5c7c;
+      --text: #f5f7ff;
+      --muted: #aebde4;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 5%, rgba(35, 92, 224, .28), transparent 42%),
+        radial-gradient(ellipse at 90% 24%, rgba(0, 229, 189, .14), transparent 36%),
+        radial-gradient(ellipse at 52% 95%, rgba(213, 140, 255, .13), transparent 36%),
+        var(--bg);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; }
+
+    .page {
+      width: min(100% - 28px, 1140px);
+      margin: 0 auto;
+      padding: 26px 0 58px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: .03em;
+    }
+
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: .9rem;
+      transition: .2s;
+      white-space: nowrap;
+    }
+
+    .back:hover { color: #fff; border-color: var(--cyan); }
+
+    .hero {
+      text-align: center;
+      margin: 14px 0 26px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      text-transform: uppercase;
+      font-size: .78rem;
+      letter-spacing: .22em;
+      font-weight: 800;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5.4vw, 3.1rem);
+      margin: 10px 0 10px;
+      line-height: 1.15;
+      background: linear-gradient(110deg, #ffffff, var(--cyan), var(--blue-soft), var(--purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      max-width: 700px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    /* Main 2-column Studio Layout */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: clamp(18px, 3.2vw, 26px);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      margin: 0 0 4px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-sub {
+      margin: 0 0 16px;
+      font-size: .83rem;
+      color: var(--muted);
+    }
+
+    /* Sticky Preview Column */
+    .preview-col {
+      position: sticky;
+      top: 20px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-weight: 750;
+      font-size: .89rem;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .2s ease, background .2s ease, opacity .2s ease;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+
+    .btn-primary {
+      color: #04142d;
+      background: linear-gradient(135deg, #00e5bd, #8af5df);
+      box-shadow: 0 10px 26px rgba(0, 229, 189, .22);
+    }
+
+    .btn-secondary {
+      background: rgba(26, 52, 117, .85);
+      border-color: var(--line);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--cyan); }
+
+    .btn-purple {
+      color: #06112d;
+      background: linear-gradient(135deg, #d58cff, #7da8ff);
+      box-shadow: 0 10px 26px rgba(180, 140, 255, .24);
+    }
+
+    .btn-ghost {
+      color: var(--muted);
+      background: rgba(255, 255, 255, .045);
+      border-color: var(--line);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #fff;
+      border-color: rgba(0, 229, 189, .5);
+    }
+
+    .btn-ghost.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 229, 189, .12);
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: .8rem; border-radius: 10px; }
+
+    /* Tabs & Chips */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, .045);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: .78rem;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .chip:hover { color: #fff; border-color: var(--cyan); background: rgba(0, 229, 189, .1); }
+
+    /* Inputs */
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="url"],
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: #091944;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+
+    input[type="color"] {
+      width: 42px;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #091944;
+      padding: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .81rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .84rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Style Preset Swatches */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .style-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--text);
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .18s;
+    }
+
+    .style-pill:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+    .style-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .3);
+      flex-shrink: 0;
+    }
+
+    /* Preview Canvas Stage */
+    .qr-stage {
+      border-radius: 20px;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      background-color: rgba(255, 255, 255, .04);
+      background-image:
+        linear-gradient(45deg, #162247 25%, transparent 25%),
+        linear-gradient(-45deg, #162247 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #162247 75%),
+        linear-gradient(-45deg, transparent 75%, #162247 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+      min-height: 310px;
+    }
+
+    #qrPreviewCanvas {
+      display: block;
+      max-width: 100%;
+      width: min(100%, 320px);
+      height: auto;
+      border-radius: 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, .35);
+    }
+
+    .scan-alert {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: .81rem;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      border: 1px solid rgba(0, 229, 189, .35);
+      background: rgba(0, 229, 189, .08);
+      color: #c8fff4;
+    }
+
+    .scan-alert.warn {
+      border-color: rgba(255, 184, 77, .5);
+      background: rgba(255, 184, 77, .12);
+      color: #ffe3b3;
+    }
+
+    .scan-alert.error {
+      border-color: rgba(255, 92, 124, .55);
+      background: rgba(255, 92, 124, .14);
+      color: #ffd6df;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .export-grid .full { grid-column: 1 / -1; }
+
+    .payload-preview {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(4, 11, 34, .65);
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .74rem;
+      color: var(--muted);
+      word-break: break-all;
+      max-height: 82px;
+      overflow-y: auto;
+    }
+
+    .logo-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .logo-thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 24, 64, .96);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: .86rem;
+      font-weight: 700;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+      opacity: 0;
+      pointer-events: none;
+      transition: .24s ease;
+      z-index: 60;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      text-align: center;
+      color: #7f91bf;
+      font-size: .8rem;
+      padding-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .studio-grid { grid-template-columns: 1fr; }
+      .preview-col { position: static; order: -1; }
+    }
+
+    @media (max-width: 600px) {
+      .page { width: min(100% - 20px, 1140px); padding-top: 18px; }
+      .brand img { width: 34px; height: 34px; }
+      .brand span { font-size: .92rem; }
+      .grid-2, .grid-3, .export-grid { grid-template-columns: 1fr; }
+      .qr-stage { padding: 14px; min-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="brand" href="index.html" aria-label="返回個人網站首頁">
+        <img src="favicon.png" alt="">
+        <span>migoli 的工具箱</span>
+      </a>
+      <a class="back" href="index.html">← 回首頁</a>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">CUSTOM QR CODE DESIGNER</div>
+      <h1>客製化 QR Code 設計器</h1>
+      <p>支援網址、Wi-Fi 連線、電子名片與純文字；自由調配極光漸層色、圓點／菱形像素與中間 Logo 徽章，即時預覽並匯出高解析 PNG 或無損向量 SVG。</p>
+    </section>
+
+    <div class="studio-grid">
+      <!-- 左欄：內容與設計控制 -->
+      <div>
+        <!-- 1. 內容類型 -->
+        <section class="panel" aria-label="QR Code 內容設定">
+          <h2 class="panel-title">📝 1. 設定 QR Code 內容</h2>
+          <p class="panel-sub">完整支援中文 UTF-8 編碼，手機相機掃描即開</p>
+
+          <div class="tabs" role="tablist" aria-label="內容類型">
+            <button type="button" class="btn btn-ghost btn-sm active" data-tab="url">🔗 網址 / 文字</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-tab="wifi">📶 Wi-Fi 連線</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-tab="vcard">🪪 聯絡名片</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-tab="contact">✉️ Email / 電話</button>
+          </div>
+
+          <!-- Tab: URL / Text -->
+          <div id="tab_url">
+            <div class="field">
+              <label for="urlInput">輸入網址或任意文字</label>
+              <textarea id="urlInput" placeholder="https://...">https://migoli950303.github.io/migoliproject/</textarea>
+            </div>
+            <div class="quick-chips" aria-label="快速填入範例">
+              <button type="button" class="chip" data-quick-url="https://migoli950303.github.io/migoliproject/">🌐 migoli 個人首頁</button>
+              <button type="button" class="chip" data-quick-url="https://migoli950303.github.io/migoliproject/soundlab.html">🎵 SoundLab 視覺艙</button>
+              <button type="button" class="chip" data-quick-url="https://migoli950303.github.io/migoliproject/departure.html">⏰ 出門反推時間軸</button>
+            </div>
+          </div>
+
+          <!-- Tab: Wi-Fi -->
+          <div id="tab_wifi" class="hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="wifiSsid">Wi-Fi 名稱 (SSID)</label>
+                <input id="wifiSsid" type="text" placeholder="例如：Home_5G">
+              </div>
+              <div class="field">
+                <label for="wifiAuth">加密方式</label>
+                <select id="wifiAuth">
+                  <option value="WPA">WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">無密碼開放網路</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="align-items:center;">
+              <div class="field">
+                <label for="wifiPass">Wi-Fi 密碼</label>
+                <input id="wifiPass" type="text" placeholder="輸入連線密碼">
+              </div>
+              <label class="check-row" style="margin-top:10px;">
+                <input id="wifiHidden" type="checkbox">
+                <span>隱藏的無線網路 (Hidden SSID)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab: vCard -->
+          <div id="tab_vcard" class="hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="vcName">姓名 / 暱稱</label>
+                <input id="vcName" type="text" value="migoli">
+              </div>
+              <div class="field">
+                <label for="vcOrg">學校 / 單位</label>
+                <input id="vcOrg" type="text" value="大同大學 媒體設計系">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="vcPhone">聯絡電話</label>
+                <input id="vcPhone" type="tel" placeholder="09xx-xxx-xxx">
+              </div>
+              <div class="field">
+                <label for="vcEmail">電子郵件</label>
+                <input id="vcEmail" type="email" value="migoli950303@gmail.com">
+              </div>
+            </div>
+            <div class="field">
+              <label for="vcUrl">個人網站 / 作品集網址</label>
+              <input id="vcUrl" type="url" value="https://migoli950303.github.io/migoliproject/">
+            </div>
+          </div>
+
+          <!-- Tab: Email / Tel -->
+          <div id="tab_contact" class="hidden">
+            <div class="grid-2">
+              <div class="field">
+                <label for="contactKind">快速動作</label>
+                <select id="contactKind">
+                  <option value="mailto">發送 Email</option>
+                  <option value="tel">撥打電話</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="contactTarget">Email 信箱或電話號碼</label>
+                <input id="contactTarget" type="text" value="migoli950303@gmail.com">
+              </div>
+            </div>
+            <div class="field" id="contactSubjectWrap">
+              <label for="contactSubject">預設郵件主旨（選填）</label>
+              <input id="contactSubject" type="text" placeholder="例如：作品合作詢問">
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 視覺樣式與漸層色彩 -->
+        <section class="panel" aria-label="QR Code 樣式與色彩設定">
+          <h2 class="panel-title">🎨 2. 視覺樣式與極光配色</h2>
+          <p class="panel-sub">一鍵套用設計主題，或自由微調漸層色、點陣形狀與定位眼風格</p>
+
+          <div class="preset-row" aria-label="設計預設主題">
+            <button type="button" class="style-pill" data-style-preset="aurora">
+              <span class="style-dot" style="background:linear-gradient(135deg,#093b78,#00b89c);"></span>極光深海
+            </button>
+            <button type="button" class="style-pill" data-style-preset="synthwave">
+              <span class="style-dot" style="background:linear-gradient(135deg,#7b1fa2,#ff2e97);"></span>霓虹賽博
+            </button>
+            <button type="button" class="style-pill" data-style-preset="minimal">
+              <span class="style-dot" style="background:#0c1326;"></span>極簡純黑
+            </button>
+            <button type="button" class="style-pill" data-style-preset="royal">
+              <span class="style-dot" style="background:linear-gradient(135deg,#1d4ed8,#7c3aed);"></span>皇家藍紫
+            </button>
+            <button type="button" class="style-pill" data-style-preset="sunset">
+              <span class="style-dot" style="background:linear-gradient(135deg,#d946ef,#f97316);"></span>日落珊瑚
+            </button>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="dotStyle">點陣樣式</label>
+              <select id="dotStyle">
+                <option value="rounded" selected>柔圓方塊</option>
+                <option value="dots">時尚圓點</option>
+                <option value="square">經典方格</option>
+                <option value="diamond">菱形鑽石</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="eyeStyle">定位眼外框</label>
+              <select id="eyeStyle">
+                <option value="rounded" selected>圓角外框</option>
+                <option value="circle">圓形定位眼</option>
+                <option value="square">經典方正</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="eccSelect">容錯等級</label>
+              <select id="eccSelect">
+                <option value="L">L（7% 密度最疏）</option>
+                <option value="M">M（15% 標準）</option>
+                <option value="Q">Q（25% 較高）</option>
+                <option value="H" selected>H（30% 嵌 Logo 推薦）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:4px;">
+            <div class="field">
+              <label for="colorMode">前景色模式</label>
+              <select id="colorMode">
+                <option value="gradient" selected>雙色線性漸層</option>
+                <option value="solid">純單色</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gradAngle"><span>漸層角度</span><span id="gradAngleVal">135°</span></label>
+              <input id="gradAngle" type="range" min="0" max="360" value="135">
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="fgColor1">前景色 A</label>
+              <div class="color-row">
+                <input id="fgColor1" type="color" value="#0a2e78">
+                <input id="fgColor1Hex" type="text" value="#0A2E78" maxlength="7">
+              </div>
+            </div>
+            <div class="field" id="fgColor2Field">
+              <label for="fgColor2">漸層色 B</label>
+              <div class="color-row">
+                <input id="fgColor2" type="color" value="#00a896">
+                <input id="fgColor2Hex" type="text" value="#00A896" maxlength="7">
+              </div>
+            </div>
+            <div class="field">
+              <label for="bgColor">背景底色</label>
+              <div class="color-row">
+                <input id="bgColor" type="color" value="#ffffff">
+                <input id="bgColorHex" type="text" value="#FFFFFF" maxlength="7">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:center; margin-top:4px;">
+            <div class="field">
+              <label for="marginSlider"><span>四邊留白（安全區）</span><span id="marginVal">3 格</span></label>
+              <input id="marginSlider" type="range" min="1" max="7" value="3">
+            </div>
+            <label class="check-row" style="margin-top:10px;">
+              <input id="transparentBg" type="checkbox">
+              <span>透明背景（匯出 PNG / SVG 去背）</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- 3. 中間 Logo 與底部文字框 -->
+        <section class="panel" aria-label="Logo 嵌入與底部標語">
+          <h2 class="panel-title">✨ 3. 中間嵌入 Logo 與標語</h2>
+          <p class="panel-sub">自動挖空中心點陣並保持 H 級容錯，兼顧品牌辨識度與極速掃描</p>
+
+          <div class="tabs" role="tablist" aria-label="Logo 類型">
+            <button type="button" class="btn btn-ghost btn-sm" data-logo-mode="none">無 Logo</button>
+            <button type="button" class="btn btn-ghost btn-sm active" data-logo-mode="badge">文字 / Emoji 徽章</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-logo-mode="site">網站圖示 (favicon)</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-logo-mode="upload">上傳自訂 Logo</button>
+          </div>
+
+          <div id="logoBadgeBox" class="grid-2">
+            <div class="field">
+              <label for="badgeText">徽章文字或 Emoji（建議 1～3 字）</label>
+              <input id="badgeText" type="text" maxlength="6" value="M">
+            </div>
+            <div class="field">
+              <label for="badgeBg">徽章底色</label>
+              <div class="color-row">
+                <input id="badgeBg" type="color" value="#071136">
+                <input id="badgeFg" type="color" value="#00e5bd" title="徽章文字色">
+              </div>
+            </div>
+          </div>
+
+          <div id="logoUploadBox" class="logo-upload-box hidden">
+            <input id="logoFileInput" type="file" accept="image/*" style="display:none;">
+            <img id="logoThumb" class="logo-thumb hidden" alt="已上傳 Logo 預覽">
+            <button type="button" class="btn btn-secondary btn-sm" id="chooseLogoBtn">📁 選擇 Logo 圖片</button>
+            <span id="logoFileLabel" style="font-size:.82rem; color:var(--muted);">支援 PNG / JPG / SVG / WebP（本機處理）</span>
+          </div>
+
+          <div id="logoOptionsWrap" class="grid-2" style="margin-top:12px;">
+            <div class="field">
+              <label for="logoSizeSlider"><span>Logo 大小比例</span><span id="logoSizeVal">21%</span></label>
+              <input id="logoSizeSlider" type="range" min="14" max="28" value="21">
+            </div>
+            <div class="field">
+              <label for="logoShape">Logo 外框形狀</label>
+              <select id="logoShape">
+                <option value="rounded" selected>圓角方塊</option>
+                <option value="circle">正圓形</option>
+                <option value="square">直角方形</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="field">
+              <label for="captionInput">底部標語文字（留空則不顯示）</label>
+              <input id="captionInput" type="text" maxlength="32" value="migoli · SCAN ME" placeholder="例如：SCAN ME 或 Wi-Fi 名稱">
+            </div>
+            <div class="field">
+              <label for="exportSizeSelect">PNG 匯出解析度</label>
+              <select id="exportSizeSelect">
+                <option value="512">512 × 512 px（網頁輕量）</option>
+                <option value="1024" selected>1024 × 1024 px（高畫質推薦）</option>
+                <option value="2048">2048 × 2048 px（印刷海報級）</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右欄：即時預覽與下載 -->
+      <div class="preview-col">
+        <section class="panel" aria-label="QR Code 即時預覽與匯出">
+          <h2 class="panel-title">📱 即時預覽與下載</h2>
+          <p class="panel-sub" id="qrMetaText">矩陣規格計算中…</p>
+
+          <div class="qr-stage">
+            <canvas id="qrPreviewCanvas" width="640" height="700"></canvas>
+          </div>
+
+          <div class="scan-alert" id="scanAlert" role="status" aria-live="polite">
+            ✓ 對比度優良且保留安全區，適合手機直接掃描測試。
+          </div>
+
+          <div class="export-grid">
+            <button type="button" class="btn btn-primary" id="downloadPngBtn">⬇ 下載高解析 PNG</button>
+            <button type="button" class="btn btn-purple" id="downloadSvgBtn">⬇ 下載向量 SVG</button>
+            <button type="button" class="btn btn-secondary full" id="copyImgBtn">📋 複製 QR 圖片到剪貼簿</button>
+          </div>
+
+          <div class="payload-preview" id="payloadPreview" title="實際編碼內容"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer>純瀏覽器本機運算 · 網址、Wi-Fi 密碼與自訂 Logo 皆不會上傳伺服器</footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const STYLE_PRESETS = {
+      aurora:    { colorMode: 'gradient', fg1: '#0a2e78', fg2: '#00a896', bg: '#ffffff', angle: 135, dot: 'rounded', eye: 'rounded', badgeBg: '#071136', badgeFg: '#00e5bd' },
+      synthwave: { colorMode: 'gradient', fg1: '#7b1fa2', fg2: '#ff2e97', bg: '#ffffff', angle: 135, dot: 'dots',    eye: 'circle',  badgeBg: '#150528', badgeFg: '#00f5ff' },
+      minimal:   { colorMode: 'solid',    fg1: '#0c1326', fg2: '#0c1326', bg: '#ffffff', angle: 135, dot: 'square',  eye: 'square',  badgeBg: '#0c1326', badgeFg: '#ffffff' },
+      royal:     { colorMode: 'gradient', fg1: '#1d4ed8', fg2: '#7c3aed', bg: '#ffffff', angle: 120, dot: 'rounded', eye: 'rounded', badgeBg: '#161b48', badgeFg: '#a5c4ff' },
+      sunset:    { colorMode: 'gradient', fg1: '#c026d3', fg2: '#ea580c', bg: '#ffffff', angle: 140, dot: 'diamond', eye: 'rounded', badgeBg: '#2b0d2c', badgeFg: '#ffd08a' }
+    };
+
+    let activeTab = 'url';
+    let logoMode = 'badge'; // 'none' | 'badge' | 'site' | 'upload'
+    let uploadedLogoImg = null;
+    let uploadedLogoDataUrl = null;
+    let siteLogoImg = null;
+    let siteLogoDataUrl = null;
+    let siteLogoFailed = false;
+    let lastMatrix = null;
+    let lastPayload = '';
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function normalizeHex(str) {
+      if (!str) return null;
+      let s = str.trim().replace(/^#/, '');
+      if (/^[0-9a-fA-F]{3}$/.test(s)) s = s.split('').map(c => c + c).join('');
+      if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+      return '#' + s.toUpperCase();
+    }
+
+    function hexToRgb(hex) {
+      const n = normalizeHex(hex) || '#000000';
+      return {
+        r: parseInt(n.slice(1, 3), 16),
+        g: parseInt(n.slice(3, 5), 16),
+        b: parseInt(n.slice(5, 7), 16)
+      };
+    }
+
+    function relLum(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const lin = [r, g, b].map(v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function wifiEscape(str) {
+      return String(str || '').replace(/([\\;,:"])/g, '\\$1');
+    }
+
+    function buildPayload() {
+      if (activeTab === 'url') {
+        return $('urlInput').value.trim();
+      }
+      if (activeTab === 'wifi') {
+        const ssid = wifiEscape($('wifiSsid').value.trim());
+        if (!ssid) return '';
+        const auth = $('wifiAuth').value;
+        const pass = auth === 'nopass' ? '' : wifiEscape($('wifiPass').value);
+        const hidden = $('wifiHidden').checked ? 'true' : 'false';
+        return `WIFI:T:${auth};S:${ssid};P:${pass};H:${hidden};;`;
+      }
+      if (activeTab === 'vcard') {
+        const name = $('vcName').value.trim();
+        const org = $('vcOrg').value.trim();
+        const tel = $('vcPhone').value.trim();
+        const email = $('vcEmail').value.trim();
+        const url = $('vcUrl').value.trim();
+        if (!name && !tel && !email && !url) return '';
+        const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+        if (name) { lines.push(`FN:${name}`); lines.push(`N:${name};;;;`); }
+        if (org) lines.push(`ORG:${org}`);
+        if (tel) lines.push(`TEL;TYPE=CELL:${tel}`);
+        if (email) lines.push(`EMAIL:${email}`);
+        if (url) lines.push(`URL:${url}`);
+        lines.push('END:VCARD');
+        return lines.join('\n');
+      }
+      // contact
+      const kind = $('contactKind').value;
+      const target = $('contactTarget').value.trim();
+      if (!target) return '';
+      if (kind === 'tel') return `tel:${target.replace(/\s+/g, '')}`;
+      const subj = $('contactSubject').value.trim();
+      return subj ? `mailto:${target}?subject=${encodeURIComponent(subj)}` : `mailto:${target}`;
+    }
+
+    function toUtf8BinaryString(str) {
+      const bytes = new TextEncoder().encode(str);
+      let out = '';
+      for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+      return out;
+    }
+
+    function getConfig() {
+      const hasCaption = $('captionInput').value.trim().length > 0;
+      return {
+        dotStyle: $('dotStyle').value,
+        eyeStyle: $('eyeStyle').value,
+        ecc: $('eccSelect').value,
+        colorMode: $('colorMode').value,
+        angle: Number($('gradAngle').value),
+        fg1: normalizeHex($('fgColor1Hex').value) || '#0A2E78',
+        fg2: normalizeHex($('fgColor2Hex').value) || '#00A896',
+        bg: normalizeHex($('bgColorHex').value) || '#FFFFFF',
+        transparentBg: $('transparentBg').checked,
+        margin: Number($('marginSlider').value),
+        logoMode,
+        logoRatio: Number($('logoSizeSlider').value) / 100,
+        logoShape: $('logoShape').value,
+        badgeText: $('badgeText').value.trim() || 'M',
+        badgeBg: $('badgeBg').value,
+        badgeFg: $('badgeFg').value,
+        caption: hasCaption ? $('captionInput').value.trim() : ''
+      };
+    }
+
+    function isFinderModule(r, c, n) {
+      return (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    }
+
+    function hasActiveLogo(cfg) {
+      if (cfg.logoMode === 'none') return false;
+      if (cfg.logoMode === 'badge') return true;
+      if (cfg.logoMode === 'upload') return !!uploadedLogoImg;
+      if (cfg.logoMode === 'site') return !!siteLogoImg || siteLogoFailed;
+      return false;
+    }
+
+    function isInsideLogoCutout(r, c, n, cfg) {
+      if (!hasActiveLogo(cfg)) return false;
+      const halfSpan = (n * cfg.logoRatio) / 2 + 0.65;
+      const center = (n - 1) / 2;
+      if (cfg.logoShape === 'circle') {
+        return Math.hypot(r - center, c - center) <= halfSpan + 0.15;
+      }
+      return Math.abs(r - center) <= halfSpan && Math.abs(c - center) <= halfSpan;
+    }
+
+    function buildQrMatrix(payload, ecc) {
+      if (typeof window.qrcode !== 'function') return null;
+      const qr = window.qrcode(0, ecc);
+      qr.addData(toUtf8BinaryString(payload), 'Byte');
+      qr.make();
+      const n = qr.getModuleCount();
+      const grid = [];
+      for (let r = 0; r < n; r++) {
+        const row = [];
+        for (let c = 0; c < n; c++) row.push(qr.isDark(r, c));
+        grid.push(row);
+      }
+      return { n, grid };
+    }
+
+    function roundedRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function computeGradientEndpoints(size, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      const dx = Math.cos(rad) * 0.5;
+      const dy = Math.sin(rad) * 0.5;
+      return {
+        x0: (0.5 - dx) * size,
+        y0: (0.5 - dy) * size,
+        x1: (0.5 + dx) * size,
+        y1: (0.5 + dy) * size
+      };
+    }
+
+    function renderToCanvas(canvas, size, matrix, cfg) {
+      const captionH = cfg.caption ? Math.round(size * 0.115) : 0;
+      const width = size;
+      const height = size + captionH;
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+
+      if (!cfg.transparentBg) {
+        ctx.fillStyle = cfg.bg;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      const { n, grid } = matrix;
+      const totalMods = n + cfg.margin * 2;
+      const cell = size / totalMods;
+      const offset = cfg.margin * cell;
+
+      // Foreground paint (solid or linear gradient)
+      let paint = cfg.fg1;
+      if (cfg.colorMode === 'gradient') {
+        const pts = computeGradientEndpoints(size, cfg.angle);
+        const grad = ctx.createLinearGradient(pts.x0, pts.y0, pts.x1, pts.y1);
+        grad.addColorStop(0, cfg.fg1);
+        grad.addColorStop(1, cfg.fg2);
+        paint = grad;
+      }
+
+      ctx.fillStyle = paint;
+      ctx.strokeStyle = paint;
+
+      // Draw data modules
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!grid[r][c]) continue;
+          if (isFinderModule(r, c, n)) continue;
+          if (isInsideLogoCutout(r, c, n, cfg)) continue;
+
+          const x = offset + c * cell;
+          const y = offset + r * cell;
+
+          if (cfg.dotStyle === 'square') {
+            ctx.fillRect(x - 0.25, y - 0.25, cell + 0.5, cell + 0.5);
+          } else if (cfg.dotStyle === 'rounded') {
+            const pad = cell * 0.06;
+            roundedRectPath(ctx, x + pad, y + pad, cell - pad * 2, cell - pad * 2, cell * 0.3);
+            ctx.fill();
+          } else if (cfg.dotStyle === 'dots') {
+            ctx.beginPath();
+            ctx.arc(x + cell / 2, y + cell / 2, cell * 0.43, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cfg.dotStyle === 'diamond') {
+            const cx = x + cell / 2, cy = y + cell / 2, hr = cell * 0.48;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - hr);
+            ctx.lineTo(cx + hr, cy);
+            ctx.lineTo(cx, cy + hr);
+            ctx.lineTo(cx - hr, cy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // Draw 3 Finder Patterns (Eyes) with exact 1:1:3:1:1 ratio
+      const eyes = [[0, 0], [0, n - 7], [n - 7, 0]];
+      eyes.forEach(([er, ec]) => {
+        const ex = offset + ec * cell;
+        const ey = offset + er * cell;
+        const outerR = cfg.eyeStyle === 'circle' ? 3 * cell : cfg.eyeStyle === 'rounded' ? 1.55 * cell : 0;
+        const innerR = cfg.eyeStyle === 'circle' ? 1.5 * cell : cfg.eyeStyle === 'rounded' ? 0.78 * cell : 0;
+
+        ctx.lineWidth = cell;
+        if (outerR === 0) {
+          ctx.strokeRect(ex + cell * 0.5, ey + cell * 0.5, cell * 6, cell * 6);
+        } else {
+          roundedRectPath(ctx, ex + cell * 0.5, ey + cell * 0.5, cell * 6, cell * 6, outerR);
+          ctx.stroke();
+        }
+
+        if (innerR === 0) {
+          ctx.fillRect(ex + cell * 2, ey + cell * 2, cell * 3, cell * 3);
+        } else {
+          roundedRectPath(ctx, ex + cell * 2, ey + cell * 2, cell * 3, cell * 3, innerR);
+          ctx.fill();
+        }
+      });
+
+      // Draw Center Logo or Badge
+      if (hasActiveLogo(cfg)) {
+        const logoPx = n * cell * cfg.logoRatio;
+        const padPx = cell * 0.48;
+        const boxPx = logoPx + padPx * 2;
+        const cx = size / 2;
+        const cy = size / 2;
+        const bx = cx - boxPx / 2;
+        const by = cy - boxPx / 2;
+        const lx = cx - logoPx / 2;
+        const ly = cy - logoPx / 2;
+
+        const shapeRad = (s) => cfg.logoShape === 'circle' ? s / 2 : cfg.logoShape === 'rounded' ? s * 0.22 : 0;
+
+        // Backing plate if non-transparent (improves scan reliability)
+        if (!cfg.transparentBg) {
+          ctx.fillStyle = cfg.bg;
+          roundedRectPath(ctx, bx, by, boxPx, boxPx, shapeRad(boxPx));
+          ctx.fill();
+        }
+
+        const activeImg = cfg.logoMode === 'upload'
+          ? uploadedLogoImg
+          : (cfg.logoMode === 'site' ? siteLogoImg : null);
+
+        if (activeImg) {
+          ctx.save();
+          roundedRectPath(ctx, lx, ly, logoPx, logoPx, shapeRad(logoPx));
+          ctx.clip();
+          // Cover crop neatly
+          const iw = activeImg.naturalWidth || activeImg.width;
+          const ih = activeImg.naturalHeight || activeImg.height;
+          const scale = Math.max(logoPx / iw, logoPx / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          ctx.drawImage(activeImg, cx - dw / 2, cy - dh / 2, dw, dh);
+          ctx.restore();
+        } else {
+          // Badge (or fallback monogram when site favicon unavailable offline)
+          const bgFill = cfg.logoMode === 'site' ? '#071136' : cfg.badgeBg;
+          const fgFill = cfg.logoMode === 'site' ? '#00e5bd' : cfg.badgeFg;
+          const label = cfg.logoMode === 'site' ? 'M' : cfg.badgeText;
+
+          ctx.fillStyle = bgFill;
+          roundedRectPath(ctx, lx, ly, logoPx, logoPx, shapeRad(logoPx));
+          ctx.fill();
+
+          ctx.fillStyle = fgFill;
+          const fontSize = Math.round(logoPx * (label.length <= 1 ? 0.56 : label.length <= 2 ? 0.44 : 0.31));
+          ctx.font = `800 ${fontSize}px system-ui, "Noto Sans TC", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, cx, cy + fontSize * 0.04);
+        }
+      }
+
+      // Draw optional bottom caption
+      if (cfg.caption) {
+        ctx.fillStyle = paint;
+        const capSize = Math.round(size * 0.046);
+        ctx.font = `800 ${capSize}px system-ui, "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cfg.caption, width / 2, size + captionH * 0.36, width * 0.88);
+      }
+    }
+
+    function buildSvgString(size, matrix, cfg) {
+      const captionH = cfg.caption ? Math.round(size * 0.115) : 0;
+      const width = size;
+      const height = size + captionH;
+      const { n, grid } = matrix;
+      const totalMods = n + cfg.margin * 2;
+      const cell = size / totalMods;
+      const offset = cfg.margin * cell;
+
+      const pts = computeGradientEndpoints(size, cfg.angle);
+      const paintRef = cfg.colorMode === 'gradient' ? 'url(#qrGrad)' : cfg.fg1;
+
+      const parts = [];
+      parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
+
+      // Defs (gradient + logo clipPath)
+      const defs = [];
+      if (cfg.colorMode === 'gradient') {
+        defs.push(
+          `<linearGradient id="qrGrad" gradientUnits="userSpaceOnUse" x1="${pts.x0.toFixed(1)}" y1="${pts.y0.toFixed(1)}" x2="${pts.x1.toFixed(1)}" y2="${pts.y1.toFixed(1)}">` +
+          `<stop offset="0%" stop-color="${cfg.fg1}"/><stop offset="100%" stop-color="${cfg.fg2}"/></linearGradient>`
+        );
+      }
+
+      const activeLogoData = cfg.logoMode === 'upload'
+        ? uploadedLogoDataUrl
+        : (cfg.logoMode === 'site' ? siteLogoDataUrl : null);
+
+      const logoPx = n * cell * cfg.logoRatio;
+      const lx = size / 2 - logoPx / 2;
+      const ly = size / 2 - logoPx / 2;
+      const logoRx = cfg.logoShape === 'circle' ? logoPx / 2 : cfg.logoShape === 'rounded' ? logoPx * 0.22 : 0;
+
+      if (hasActiveLogo(cfg) && activeLogoData) {
+        defs.push(
+          `<clipPath id="logoClip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoPx.toFixed(2)}" height="${logoPx.toFixed(2)}" rx="${logoRx.toFixed(2)}" ry="${logoRx.toFixed(2)}"/></clipPath>`
+        );
+      }
+
+      if (defs.length) parts.push(`<defs>${defs.join('')}</defs>`);
+
+      if (!cfg.transparentBg) {
+        parts.push(`<rect width="${width}" height="${height}" fill="${cfg.bg}"/>`);
+      }
+
+      // Modules
+      parts.push(`<g fill="${paintRef}">`);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (!grid[r][c]) continue;
+          if (isFinderModule(r, c, n)) continue;
+          if (isInsideLogoCutout(r, c, n, cfg)) continue;
+          const x = offset + c * cell;
+          const y = offset + r * cell;
+
+          if (cfg.dotStyle === 'square') {
+            parts.push(`<rect x="${(x - 0.15).toFixed(2)}" y="${(y - 0.15).toFixed(2)}" width="${(cell + 0.3).toFixed(2)}" height="${(cell + 0.3).toFixed(2)}"/>`);
+          } else if (cfg.dotStyle === 'rounded') {
+            const pad = cell * 0.06;
+            const s = cell - pad * 2;
+            const rx = cell * 0.3;
+            parts.push(`<rect x="${(x + pad).toFixed(2)}" y="${(y + pad).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rx.toFixed(2)}"/>`);
+          } else if (cfg.dotStyle === 'dots') {
+            parts.push(`<circle cx="${(x + cell / 2).toFixed(2)}" cy="${(y + cell / 2).toFixed(2)}" r="${(cell * 0.43).toFixed(2)}"/>`);
+          } else if (cfg.dotStyle === 'diamond') {
+            const cx = x + cell / 2, cy = y + cell / 2, hr = cell * 0.48;
+            parts.push(`<polygon points="${cx.toFixed(2)},${(cy - hr).toFixed(2)} ${(cx + hr).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(cy + hr).toFixed(2)} ${(cx - hr).toFixed(2)},${cy.toFixed(2)}"/>`);
+          }
+        }
+      }
+      parts.push(`</g>`);
+
+      // Eyes
+      const eyes = [[0, 0], [0, n - 7], [n - 7, 0]];
+      const outerR = cfg.eyeStyle === 'circle' ? 3 * cell : cfg.eyeStyle === 'rounded' ? 1.55 * cell : 0;
+      const innerR = cfg.eyeStyle === 'circle' ? 1.5 * cell : cfg.eyeStyle === 'rounded' ? 0.78 * cell : 0;
+
+      eyes.forEach(([er, ec]) => {
+        const ex = offset + ec * cell;
+        const ey = offset + er * cell;
+        parts.push(`<rect x="${(ex + cell * 0.5).toFixed(2)}" y="${(ey + cell * 0.5).toFixed(2)}" width="${(cell * 6).toFixed(2)}" height="${(cell * 6).toFixed(2)}" rx="${outerR.toFixed(2)}" fill="none" stroke="${paintRef}" stroke-width="${cell.toFixed(2)}"/>`);
+        parts.push(`<rect x="${(ex + cell * 2).toFixed(2)}" y="${(ey + cell * 2).toFixed(2)}" width="${(cell * 3).toFixed(2)}" height="${(cell * 3).toFixed(2)}" rx="${innerR.toFixed(2)}" fill="${paintRef}"/>`);
+      });
+
+      // Logo / Badge
+      if (hasActiveLogo(cfg)) {
+        const padPx = cell * 0.48;
+        const boxPx = logoPx + padPx * 2;
+        const bx = size / 2 - boxPx / 2;
+        const by = size / 2 - boxPx / 2;
+        const boxRx = cfg.logoShape === 'circle' ? boxPx / 2 : cfg.logoShape === 'rounded' ? boxPx * 0.22 : 0;
+
+        if (!cfg.transparentBg) {
+          parts.push(`<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${boxPx.toFixed(2)}" height="${boxPx.toFixed(2)}" rx="${boxRx.toFixed(2)}" fill="${cfg.bg}"/>`);
+        }
+
+        if (activeLogoData) {
+          parts.push(`<image href="${activeLogoData}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoPx.toFixed(2)}" height="${logoPx.toFixed(2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#logoClip)"/>`);
+        } else {
+          const bgFill = cfg.logoMode === 'site' ? '#071136' : cfg.badgeBg;
+          const fgFill = cfg.logoMode === 'site' ? '#00e5bd' : cfg.badgeFg;
+          const label = cfg.logoMode === 'site' ? 'M' : cfg.badgeText;
+          const fontSize = Math.round(logoPx * (label.length <= 1 ? 0.56 : label.length <= 2 ? 0.44 : 0.31));
+          parts.push(`<rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoPx.toFixed(2)}" height="${logoPx.toFixed(2)}" rx="${logoRx.toFixed(2)}" fill="${bgFill}"/>`);
+          parts.push(`<text x="${(size / 2).toFixed(1)}" y="${(size / 2 + fontSize * 0.06).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, Noto Sans TC, sans-serif" font-weight="800" font-size="${fontSize}" fill="${fgFill}">${escapeXml(label)}</text>`);
+        }
+      }
+
+      if (cfg.caption) {
+        const capSize = Math.round(size * 0.046);
+        parts.push(`<text x="${(width / 2).toFixed(1)}" y="${(size + captionH * 0.38).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, Noto Sans TC, sans-serif" font-weight="800" font-size="${capSize}" fill="${paintRef}">${escapeXml(cfg.caption)}</text>`);
+      }
+
+      parts.push('</svg>');
+      return parts.join('\n');
+    }
+
+    function evaluateScannability(cfg, matrix) {
+      const alertEl = $('scanAlert');
+      const warnings = [];
+
+      if (!cfg.transparentBg) {
+        const bgL = relLum(cfg.bg);
+        const fg1L = relLum(cfg.fg1);
+        const fg2L = cfg.colorMode === 'gradient' ? relLum(cfg.fg2) : fg1L;
+        const avgFgL = (fg1L + fg2L) / 2;
+        const ratio = (Math.max(bgL, avgFgL) + 0.05) / (Math.min(bgL, avgFgL) + 0.05);
+        if (avgFgL > bgL + 0.05) {
+          warnings.push('目前為「淺點配深底」，部分舊款掃描器辨識率較低，建議改回深色前景配淺色底。');
+        } else if (ratio < 3.2) {
+          warnings.push(`前景與背景對比度偏低（${ratio.toFixed(1)}:1），建議加深前景色以確保一秒掃出。`);
+        }
+      }
+      if (hasActiveLogo(cfg) && (cfg.ecc === 'L' || cfg.ecc === 'M')) {
+        warnings.push('已嵌入中心 Logo，建議將容錯等級切到「Q」或「H」以保證掃描穩定度。');
+      }
+      if (cfg.margin < 2) {
+        warnings.push('四邊留白較窄，印在深色海報上建議至少保留 3 格安全區。');
+      }
+
+      if (warnings.length > 0) {
+        alertEl.className = 'scan-alert warn';
+        alertEl.textContent = '⚠️ 掃描小提醒：' + warnings.join(' ');
+      } else {
+        alertEl.className = 'scan-alert';
+        alertEl.textContent = `✓ 對比度優良（${matrix.n}×${matrix.n} 矩陣 · ${cfg.ecc} 級容錯），可直接拿手機鏡頭掃描實測！`;
+      }
+    }
+
+    function updateQR() {
+      const payload = buildPayload();
+      lastPayload = payload;
+      $('payloadPreview').textContent = payload || '（尚未輸入內容）';
+
+      const alertEl = $('scanAlert');
+      if (!payload) {
+        lastMatrix = null;
+        $('qrMetaText').textContent = '請在左側輸入要編碼的內容';
+        alertEl.className = 'scan-alert warn';
+        alertEl.textContent = '請先輸入網址、文字或 Wi-Fi 資訊以生成 QR Code。';
+        $('downloadPngBtn').disabled = true;
+        $('downloadSvgBtn').disabled = true;
+        $('copyImgBtn').disabled = true;
+        return;
+      }
+
+      const cfg = getConfig();
+      let matrix;
+      try {
+        matrix = buildQrMatrix(payload, cfg.ecc);
+      } catch (err) {
+        lastMatrix = null;
+        alertEl.className = 'scan-alert error';
+        alertEl.textContent = '⚠️ 內容過長超過 QR Code 容量上限，請精簡文字或調低容錯等級。';
+        $('downloadPngBtn').disabled = true;
+        $('downloadSvgBtn').disabled = true;
+        $('copyImgBtn').disabled = true;
+        return;
+      }
+
+      if (!matrix) {
+        alertEl.className = 'scan-alert error';
+        alertEl.textContent = 'QR Code 引擎尚未載入完成，請確認網路連線後重新整理頁面。';
+        return;
+      }
+
+      lastMatrix = matrix;
+      renderToCanvas($('qrPreviewCanvas'), 640, matrix, cfg);
+      $('qrMetaText').textContent = `矩陣 ${matrix.n} × ${matrix.n} · 容錯 ${cfg.ecc} · 位元組 ${new TextEncoder().encode(payload).length} B`;
+      evaluateScannability(cfg, matrix);
+      $('downloadPngBtn').disabled = false;
+      $('downloadSvgBtn').disabled = false;
+      $('copyImgBtn').disabled = false;
+    }
+
+    async function loadSiteFavicon() {
+      if (siteLogoImg || siteLogoFailed) return;
+      try {
+        const res = await fetch('favicon.png');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const blob = await res.blob();
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        const img = new Image();
+        img.onload = () => {
+          siteLogoImg = img;
+          siteLogoDataUrl = dataUrl;
+          updateQR();
+        };
+        img.onerror = () => { siteLogoFailed = true; updateQR(); };
+        img.src = dataUrl;
+      } catch (e) {
+        // 本機 file:// 無法 fetch 時，優雅退回向量 M 徽章避免 canvas 汙染無法匯出
+        siteLogoFailed = true;
+        updateQR();
+      }
+    }
+
+    function applyStylePreset(key) {
+      const p = STYLE_PRESETS[key];
+      if (!p) return;
+      $('colorMode').value = p.colorMode;
+      $('fgColor1').value = p.fg1;
+      $('fgColor1Hex').value = p.fg1.toUpperCase();
+      $('fgColor2').value = p.fg2;
+      $('fgColor2Hex').value = p.fg2.toUpperCase();
+      $('bgColor').value = p.bg;
+      $('bgColorHex').value = p.bg.toUpperCase();
+      $('gradAngle').value = p.angle;
+      $('gradAngleVal').textContent = `${p.angle}°`;
+      $('dotStyle').value = p.dot;
+      $('eyeStyle').value = p.eye;
+      $('badgeBg').value = p.badgeBg;
+      $('badgeFg').value = p.badgeFg;
+      syncColorModeUI();
+      updateQR();
+      showToast('已套用設計配色主題');
+    }
+
+    function syncColorModeUI() {
+      const isGrad = $('colorMode').value === 'gradient';
+      $('fgColor2Field').style.opacity = isGrad ? '1' : '.42';
+      $('fgColor2').disabled = !isGrad;
+      $('fgColor2Hex').disabled = !isGrad;
+      $('gradAngle').disabled = !isGrad;
+    }
+
+    function syncLogoModeUI() {
+      document.querySelectorAll('[data-logo-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.logoMode === logoMode);
+      });
+      $('logoBadgeBox').classList.toggle('hidden', logoMode !== 'badge');
+      $('logoUploadBox').classList.toggle('hidden', logoMode !== 'upload');
+      $('logoOptionsWrap').classList.toggle('hidden', logoMode === 'none');
+      if (logoMode === 'site') loadSiteFavicon();
+      if (logoMode !== 'none' && ($('eccSelect').value === 'L' || $('eccSelect').value === 'M')) {
+        $('eccSelect').value = 'H';
+      }
+      updateQR();
+    }
+
+    /* ================= 匯出 PNG / SVG / 剪貼簿 ================= */
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    $('downloadPngBtn').addEventListener('click', () => {
+      if (!lastMatrix) return;
+      const size = Number($('exportSizeSelect').value) || 1024;
+      const off = document.createElement('canvas');
+      renderToCanvas(off, size, lastMatrix, getConfig());
+      off.toBlob(blob => {
+        if (!blob) {
+          showToast('匯出 PNG 失敗，請再試一次');
+          return;
+        }
+        triggerDownload(blob, `migoli-qr-${size}px.png`);
+        showToast(`已下載 ${size}×${size} 高解析 PNG！`);
+      }, 'image/png');
+    });
+
+    $('downloadSvgBtn').addEventListener('click', () => {
+      if (!lastMatrix) return;
+      const svg = buildSvgString(1024, lastMatrix, getConfig());
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      triggerDownload(blob, 'migoli-qr-vector.svg');
+      showToast('已下載無損向量 SVG！');
+    });
+
+    $('copyImgBtn').addEventListener('click', async () => {
+      if (!lastMatrix) return;
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        showToast('此瀏覽器不支援複製圖片，請改用下載 PNG');
+        return;
+      }
+      const off = document.createElement('canvas');
+      renderToCanvas(off, 1024, lastMatrix, getConfig());
+      off.toBlob(async blob => {
+        if (!blob) return;
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('✓ 已將高解析 QR 圖片複製到剪貼簿！');
+        } catch (err) {
+          showToast('無法寫入剪貼簿，請直接點下載 PNG');
+        }
+      }, 'image/png');
+    });
+
+    /* ================= 事件綁定 ================= */
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b === btn));
+        ['url', 'wifi', 'vcard', 'contact'].forEach(t => {
+          $(`tab_${t}`).classList.toggle('hidden', t !== activeTab);
+        });
+        updateQR();
+      });
+    });
+
+    document.querySelectorAll('[data-quick-url]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('urlInput').value = btn.dataset.quickUrl;
+        updateQR();
+      });
+    });
+
+    $('contactKind').addEventListener('change', () => {
+      const isMail = $('contactKind').value === 'mailto';
+      $('contactSubjectWrap').classList.toggle('hidden', !isMail);
+      $('contactTarget').placeholder = isMail ? 'example@gmail.com' : '09xx-xxx-xxx';
+      updateQR();
+    });
+
+    document.querySelectorAll('[data-style-preset]').forEach(btn => {
+      btn.addEventListener('click', () => applyStylePreset(btn.dataset.stylePreset));
+    });
+
+    document.querySelectorAll('[data-logo-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        logoMode = btn.dataset.logoMode;
+        syncLogoModeUI();
+      });
+    });
+
+    $('chooseLogoBtn').addEventListener('click', () => $('logoFileInput').click());
+    $('logoFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const img = new Image();
+        img.onload = () => {
+          uploadedLogoImg = img;
+          uploadedLogoDataUrl = dataUrl;
+          $('logoThumb').src = dataUrl;
+          $('logoThumb').classList.remove('hidden');
+          $('logoFileLabel').textContent = `已載入：${file.name}`;
+          updateQR();
+          showToast('已套用自訂 Logo！');
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function bindColorPair(pickerId, hexId) {
+      $(pickerId).addEventListener('input', (e) => {
+        $(hexId).value = e.target.value.toUpperCase();
+        updateQR();
+      });
+      $(hexId).addEventListener('input', (e) => {
+        const n = normalizeHex(e.target.value);
+        if (n) {
+          $(pickerId).value = n;
+          updateQR();
+        }
+      });
+    }
+    bindColorPair('fgColor1', 'fgColor1Hex');
+    bindColorPair('fgColor2', 'fgColor2Hex');
+    bindColorPair('bgColor', 'bgColorHex');
+
+    $('colorMode').addEventListener('change', () => { syncColorModeUI(); updateQR(); });
+    $('gradAngle').addEventListener('input', (e) => {
+      $('gradAngleVal').textContent = `${e.target.value}°`;
+      updateQR();
+    });
+    $('marginSlider').addEventListener('input', (e) => {
+      $('marginVal').textContent = `${e.target.value} 格`;
+      updateQR();
+    });
+    $('logoSizeSlider').addEventListener('input', (e) => {
+      $('logoSizeVal').textContent = `${e.target.value}%`;
+      updateQR();
+    });
+
+    [
+      'urlInput', 'wifiSsid', 'wifiAuth', 'wifiPass', 'wifiHidden',
+      'vcName', 'vcOrg', 'vcPhone', 'vcEmail', 'vcUrl',
+      'contactTarget', 'contactSubject',
+      'dotStyle', 'eyeStyle', 'eccSelect', 'transparentBg',
+      'badgeText', 'badgeBg', 'badgeFg', 'logoShape', 'captionInput'
+    ].forEach(id => {
+      const el = $(id);
+      const ev = (el.tagName === 'SELECT' || el.type === 'checkbox') ? 'change' : 'input';
+      el.addEventListener(ev, updateQR);
+    });
+
+    /* ================= 初始化 ================= */
+    syncColorModeUI();
+    syncLogoModeUI();
+    window.addEventListener('load', updateQR);
+    // 若 script 已就緒立即繪製
+    if (typeof window.qrcode === 'function') updateQR();
+  </script>
+</body>
+</html>
